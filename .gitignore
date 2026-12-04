@@ -1,0 +1,13 @@
+node_modules/
+dist/*
+!dist/action.js
+*.tgz
+.DS_Store
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.ninetwos/
+.ninetwos-deps/
+.deps/
