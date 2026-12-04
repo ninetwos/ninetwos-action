@@ -211,10 +211,10 @@ test('untrusted analysis and secret use require separate opt-ins; untrusted gate
   assert.equal(result.exitCode, 0);
 });
 
-test('secret material is redacted from findings and never written in suggested replacements', async (t) => {
+test('secret material is redacted from summaries/findings and never written in suggested replacements', async (t) => {
   const workspace = makeWorkspace({ 'src/a.ts': SAMPLE_FILE });
-  const api = await startMockApi({
-    completionContent: findingContent({
+  const modelPayload = JSON.parse(
+    findingContent({
       title: `Leak ${API_KEY}`,
       evidence: `The key ${API_KEY} appeared in output.`,
       fixes: [
@@ -226,6 +226,10 @@ test('secret material is redacted from findings and never written in suggested r
         },
       ],
     }),
+  ) as { summary: string };
+  modelPayload.summary = `Summary leak ${API_KEY}`;
+  const api = await startMockApi({
+    completionContent: JSON.stringify(modelPayload),
   });
   t.after(async () => {
     await api.close();
@@ -239,6 +243,7 @@ test('secret material is redacted from findings and never written in suggested r
   const serialized = JSON.stringify(result.document);
   assert.equal(serialized.includes(API_KEY), false);
   assert.match(result.document.findings[0]?.title ?? '', /\[REDACTED\]/);
+  assert.match(result.document.summary, /\[REDACTED\]/);
   assert.equal(result.document.findings[0]?.fixes.length, 0);
   assert.equal(result.outputFiles.patch, undefined);
   assert.equal(readFileSync(join(workspace, 'src/a.ts'), 'utf8'), SAMPLE_FILE);

@@ -858,7 +858,10 @@ export async function runCi(
 
   const parsed = parseModelOutput(modelOutputText(completion), config, content.files);
   const findings = activeFindings(sanitizeFindings(parsed.findings, secrets));
-  const warnings = [...model.warnings, ...parsed.warnings];
+  const safeSummary = redactText(parsed.summary, secrets);
+  const warnings = [...model.warnings, ...parsed.warnings].map((warning) =>
+    redactText(warning, secrets),
+  );
 
   const fixes = collectFixes(findings);
   const writeWarnings: string[] = [];
@@ -949,21 +952,22 @@ export async function runCi(
           auto_merge: false,
         }
       : undefined;
-  const document: FindingsDocument = {
+  const rawDocument: FindingsDocument = {
     schema_version: '1.0',
     tool: { name: 'ninetwos-action', version: '0.1.0-pre.0' },
     status: 'completed',
     advisory: config.gate === 'advisory',
-    summary: parsed.summary,
+    summary: safeSummary,
     findings,
     operation,
     budget,
     gate,
     ...(changes ? { changes } : {}),
     untrusted_context: toUntrustedDocument(context, true),
-    warnings: [...warnings, ...writeWarnings],
+    warnings: [...warnings, ...writeWarnings.map((warning) => redactText(warning, secrets))],
     generated_at: nowIso(deps),
   };
+  const document = redactValue(rawDocument, secrets) as FindingsDocument;
 
   const findingsRelative = `${config.outputDir}/findings.json`;
   const sarifRelative = `${config.outputDir}/findings.sarif`;

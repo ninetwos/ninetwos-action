@@ -4865,7 +4865,10 @@ async function runCi(inputConfig, deps = {}) {
   budget.server_authorized_reservation.request_id = operation.request_id;
   const parsed = parseModelOutput(modelOutputText(completion), config, content.files);
   const findings = activeFindings(sanitizeFindings(parsed.findings, secrets));
-  const warnings = [...model.warnings, ...parsed.warnings];
+  const safeSummary = redactText(parsed.summary, secrets);
+  const warnings = [...model.warnings, ...parsed.warnings].map(
+    (warning) => redactText(warning, secrets)
+  );
   const fixes = collectFixes(findings);
   const writeWarnings = [];
   let patchPath;
@@ -4949,21 +4952,22 @@ async function runCi(inputConfig, deps = {}) {
     ...pullRequest ? { pull_request: pullRequest } : {},
     auto_merge: false
   } : void 0;
-  const document2 = {
+  const rawDocument = {
     schema_version: "1.0",
     tool: { name: "ninetwos-action", version: "0.1.0-pre.0" },
     status: "completed",
     advisory: config.gate === "advisory",
-    summary: parsed.summary,
+    summary: safeSummary,
     findings,
     operation,
     budget,
     gate,
     ...changes ? { changes } : {},
     untrusted_context: toUntrustedDocument(context, true),
-    warnings: [...warnings, ...writeWarnings],
+    warnings: [...warnings, ...writeWarnings.map((warning) => redactText(warning, secrets))],
     generated_at: nowIso(deps)
   };
+  const document2 = redactValue(rawDocument, secrets);
   const findingsRelative = `${config.outputDir}/findings.json`;
   const sarifRelative = `${config.outputDir}/findings.sarif`;
   const findingsJson = writeJson(config.workspace, findingsRelative, document2);
