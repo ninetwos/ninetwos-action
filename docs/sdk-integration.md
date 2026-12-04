@@ -4,8 +4,8 @@
 
 | Component | Repository | Commit | Package |
 | --- | --- | --- | --- |
-| SDK | `ninetwos/ninetwos-node` | `860541c5474752599c2d737aba5dba963ee747e3` | `@ninetwos/sdk@0.1.0-pre.0` |
-| CLI | `ninetwos/ninetwos-cli` | `78f567731fea05439c6f9c37e079bcf13df6865e` | `@ninetwos/cli@0.1.0-pre.0` |
+| SDK | `ninetwos/ninetwos-node` | `479fb6fd3d0fae467befb33b0916d211724a1d8c` | `@ninetwos/sdk@0.1.0-pre.0` |
+| CLI | `ninetwos/ninetwos-cli` | `4baf57e9cc3a5d8e08e68710cd941e1dc2c5169f` | `@ninetwos/cli@0.1.0-pre.0` |
 
 Both packages are unpublished. The action's `package.json` declares the
 intended release versions, while `scripts/setup-local-deps.mjs` installs
@@ -13,9 +13,11 @@ locally built tarballs with `--no-save`. The script verifies the source
 commits, copies sources before building if `dist/` is absent, and never writes
 machine-specific paths or publishes anything.
 
-The CLI commit contains the final Windows-safe npm launcher and CI updates;
-its runtime review/content/error APIs used here are the same source line as
-the qualified SDK integration.
+The CLI commit contains the final Windows-safe npm launcher, CI updates, and
+adoption of the qualified SDK's strict-validation/JSON-completed-replay
+semantics. Its review/content/error APIs used here are compatible with SDK
+`479fb6f`, which is a test-only descendant of the CLI's qualified SDK runtime
+pin (`860541c`); the SDK runtime source is unchanged between those commits.
 
 ## What the action uses
 

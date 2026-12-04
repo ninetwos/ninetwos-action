@@ -10,8 +10,8 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 
-const SDK_COMMIT = '860541c5474752599c2d737aba5dba963ee747e3';
-const CLI_COMMIT = '78f567731fea05439c6f9c37e079bcf13df6865e';
+const SDK_COMMIT = '479fb6fd3d0fae467befb33b0916d211724a1d8c';
+const CLI_COMMIT = '4baf57e9cc3a5d8e08e68710cd941e1dc2c5169f';
 const root = process.cwd();
 const depsDir = resolve(root, '.ninetwos-deps');
 mkdirSync(depsDir, { recursive: true });

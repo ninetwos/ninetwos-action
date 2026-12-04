@@ -229,9 +229,9 @@ install them without saving machine-specific paths:
 
 ```sh
 git clone https://github.com/ninetwos/ninetwos-node.git
-git -C ninetwos-node checkout 860541c5474752599c2d737aba5dba963ee747e3
+git -C ninetwos-node checkout 479fb6fd3d0fae467befb33b0916d211724a1d8c
 git clone https://github.com/ninetwos/ninetwos-cli.git
-git -C ninetwos-cli checkout 78f567731fea05439c6f9c37e079bcf13df6865e
+git -C ninetwos-cli checkout 4baf57e9cc3a5d8e08e68710cd941e1dc2c5169f
 
 NINETWOS_SDK_DIR="$PWD/ninetwos-node" \
 NINETWOS_CLI_DIR="$PWD/ninetwos-cli" \
@@ -245,6 +245,10 @@ npm run verify:deps
 npm run pack:test
 # or: npm run ci
 ```
+
+The CLI pin includes its strict-validation and JSON completed-replay handling.
+The SDK pin is a test-only, runtime-compatible descendant of the CLI's
+qualified SDK runtime pin. `setup:local` verifies both commits before building.
 
 `setup:local` copies sources to temporary build directories when a `dist/`
 artifact is not present. It never modifies the source checkouts, never
