@@ -149,7 +149,8 @@ export function normalizeConfig(
   }
 
   const outputDir = normalizeRelativePath(raw.outputDir ?? '.ninetwos');
-  if (outputDir === '.git' || outputDir.startsWith('.git/')) {
+  const outputDirLower = outputDir.toLowerCase();
+  if (outputDirLower === '.git' || outputDirLower.startsWith('.git/')) {
     throw new ConfigError('output-dir cannot be inside .git.');
   }
 

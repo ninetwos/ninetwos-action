@@ -32,6 +32,7 @@ export function redactValue(
     return SENSITIVE_KEY.test(fieldName) ? '[REDACTED]' : redactText(value, secrets);
   }
   if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
+  if (value === undefined) return undefined;
   if (Array.isArray(value)) {
     return value
       .slice(0, 500)

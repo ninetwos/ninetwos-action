@@ -2423,12 +2423,22 @@ function normalizeRelativePath(input) {
   }
   return parts.filter((part) => part !== "" && part !== ".").join("/");
 }
+function isGitMetadataPath(normalized) {
+  const lower = normalized.toLowerCase();
+  return lower === ".git" || lower.startsWith(".git/");
+}
+function isWorkflowPath(normalized) {
+  const lower = normalized.toLowerCase();
+  return lower === ".github/workflows" || lower.startsWith(".github/workflows/");
+}
+function assertNeverWritable(normalized, original) {
+  if (isGitMetadataPath(normalized) || isWorkflowPath(normalized)) {
+    throw new PathBoundError("Path is never writable.", original);
+  }
+}
 function isWritePathAllowed(relative2, writePaths) {
   const normalized = normalizeRelativePath(relative2);
-  if (normalized === ".git" || normalized.startsWith(".git/")) return false;
-  if (normalized === ".github/workflows" || normalized.startsWith(".github/workflows/")) {
-    return false;
-  }
+  if (isGitMetadataPath(normalized) || isWorkflowPath(normalized)) return false;
   return writePaths.some((entry) => {
     const bound = normalizeRelativePath(entry);
     return bound === "." || normalized === bound || normalized.startsWith(`${bound}/`);
@@ -2461,6 +2471,7 @@ function ensureSafeDirectory(workspace, relativeDir) {
   const root = realpathSync(workspace);
   const normalized = normalizeRelativePath(relativeDir);
   if (normalized === ".") return root;
+  assertNeverWritable(normalized, relativeDir);
   let current = root;
   for (const part of normalized.split("/")) {
     current = resolve2(current, part);
@@ -2484,6 +2495,7 @@ function ensureSafeDirectory(workspace, relativeDir) {
 }
 function writeWorkspaceFile(workspace, relativeFile, content, options = {}) {
   const normalized = normalizeRelativePath(relativeFile);
+  assertNeverWritable(normalized, relativeFile);
   if (options.allowWritePaths && !isWritePathAllowed(normalized, options.allowWritePaths)) {
     throw new PathBoundError("Write path is not explicitly authorized.", relativeFile);
   }
@@ -2608,7 +2620,8 @@ function normalizeConfig(raw, env = process.env, cwd = process.cwd()) {
     throw new ConfigError("stop accepts at most 4 sequences.", "invalid_stop");
   }
   const outputDir = normalizeRelativePath(raw.outputDir ?? ".ninetwos");
-  if (outputDir === ".git" || outputDir.startsWith(".git/")) {
+  const outputDirLower = outputDir.toLowerCase();
+  if (outputDirLower === ".git" || outputDirLower.startsWith(".git/")) {
     throw new ConfigError("output-dir cannot be inside .git.");
   }
   const maxFileBytes = raw.maxFileBytes ?? parseInteger(env.NINETWOS_MAX_FILE_BYTES, "max-file-bytes", {
@@ -3562,6 +3575,7 @@ function redactValue(value, secrets = [], fieldName = "", depth = 0) {
     return SENSITIVE_KEY.test(fieldName) ? "[REDACTED]" : redactText(value, secrets);
   }
   if (typeof value === "number" || typeof value === "boolean" || value === null) return value;
+  if (value === void 0) return void 0;
   if (Array.isArray(value)) {
     return value.slice(0, 500).map((entry) => redactValue(entry, secrets, fieldName, depth + 1));
   }

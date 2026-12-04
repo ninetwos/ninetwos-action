@@ -1,13 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { analysisConfigDigest, contentDigestFor, deriveOperationIdentity } from '../src/operation.js';
 import { buildEstimate, sumCost, addDecimal, compareDecimal } from '../src/budget.js';
 import { detectUntrustedContext } from '../src/context.js';
 import { evaluateGate } from '../src/gate.js';
-import { isWritePathAllowed, normalizeRelativePath, resolveWorkspacePath, PathBoundError } from '../src/path-safety.js';
+import {
+  isWritePathAllowed,
+  normalizeRelativePath,
+  resolveWorkspacePath,
+  writeWorkspaceFile,
+  PathBoundError,
+} from '../src/path-safety.js';
+import { redactValue } from '../src/redact.js';
 import type { Finding } from '../src/types.js';
 import { cleanup, makeWorkspace, SAMPLE_FILE, testConfig } from './helpers/workspace.js';
 
@@ -216,4 +223,49 @@ test('path bounds reject traversal, symlink escapes, and workflow writes', () =>
     cleanup(workspace);
     cleanup(outside);
   }
+});
+
+test('write bounds reject case-variant git/workflow paths and direct state writes', () => {
+  const workspace = makeWorkspace({
+    '.git/config': 'original-git\n',
+    '.github/workflows/ci.yml': 'original-workflow\n',
+    'src/a.ts': SAMPLE_FILE,
+  });
+  try {
+    for (const path of [
+      '.git/config',
+      '.GIT/config',
+      '.Git/config',
+      '.github/workflows/ci.yml',
+      '.GitHub/Workflows/ci.yml',
+      '.github/Workflows/ci.yml',
+    ]) {
+      assert.equal(isWritePathAllowed(path, ['.']), false, path);
+      assert.throws(
+        () => writeWorkspaceFile(workspace, path, 'overwritten', { allowWritePaths: ['.'] }),
+        PathBoundError,
+        path,
+      );
+      // State/output writes do not pass allowWritePaths; the never-writable
+      // guarantee must still hold for them.
+      assert.throws(() => writeWorkspaceFile(workspace, path, 'overwritten'), PathBoundError, path);
+    }
+    assert.equal(readFileSync(join(workspace, '.git/config'), 'utf8'), 'original-git\n');
+    assert.equal(
+      readFileSync(join(workspace, '.github/workflows/ci.yml'), 'utf8'),
+      'original-workflow\n',
+    );
+    writeWorkspaceFile(workspace, 'src/ok.ts', 'ok\n');
+    assert.equal(readFileSync(join(workspace, 'src/ok.ts'), 'utf8'), 'ok\n');
+  } finally {
+    cleanup(workspace);
+  }
+});
+
+test('redaction preserves undefined optional fields for JSON omission', () => {
+  const redacted = redactValue({ keep: 'value', optional: undefined }) as Record<string, unknown>;
+  assert.equal(redacted.keep, 'value');
+  assert.equal(Object.hasOwn(redacted, 'optional'), true);
+  assert.equal(JSON.stringify(redacted), '{"keep":"value"}');
+  assert.equal(redactValue(undefined), undefined);
 });
