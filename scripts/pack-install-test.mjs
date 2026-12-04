@@ -98,6 +98,10 @@ try {
         cwd: workspace,
         env: {
           ...process.env,
+          GITHUB_WORKSPACE: workspace,
+          CI_WORKSPACE: workspace,
+          CI_TRUSTED: 'true',
+          NINETWOS_CLI_NO_AUTORUN: '0',
           NINETWOS_API_KEY: 'ntw_test_secret_key_1234567890',
           NINETWOS_BASE_URL: api.url,
           CI_REPOSITORY: 'acme/widgets',
@@ -120,6 +124,9 @@ try {
       env: {
         ...process.env,
         GITHUB_WORKSPACE: workspace,
+        CI_WORKSPACE: workspace,
+        CI_TRUSTED: 'true',
+        NINETWOS_ACTION_NO_AUTORUN: '0',
         GITHUB_REPOSITORY: 'acme/widgets',
         GITHUB_WORKFLOW: 'CI',
         GITHUB_RUN_ID: 'pack-action-run',

@@ -43,6 +43,13 @@ test('built generic CLI works offline and writes JSON/SARIF', async (t) => {
       cwd: dir,
       env: {
         ...process.env,
+        // GitHub Actions sets GITHUB_WORKSPACE to the repository checkout.
+        // Pin both workspace variables to the temporary fixture so this test
+        // is hermetic regardless of the caller's CI environment.
+        GITHUB_WORKSPACE: dir,
+        CI_WORKSPACE: dir,
+        CI_TRUSTED: 'true',
+        NINETWOS_CLI_NO_AUTORUN: '0',
         NINETWOS_API_KEY: API_KEY,
         NINETWOS_BASE_URL: api.url,
         CI_REPOSITORY: 'acme/widgets',
@@ -83,6 +90,9 @@ test('bundled action runs standalone without node_modules and writes GitHub outp
     env: {
       ...process.env,
       GITHUB_WORKSPACE: dir,
+      CI_WORKSPACE: dir,
+      CI_TRUSTED: 'true',
+      NINETWOS_ACTION_NO_AUTORUN: '0',
       GITHUB_REPOSITORY: 'acme/widgets',
       GITHUB_WORKFLOW: 'CI',
       GITHUB_RUN_ID: 'built-action-run',
