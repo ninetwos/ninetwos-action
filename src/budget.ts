@@ -18,7 +18,7 @@ function pow10(exp: number): bigint {
 }
 
 export function parseDecimal(value: string): Decimal {
-  // DE-00A pricing examples use exact decimal strings with a leading dollar
+  // Public contract pricing examples use exact decimal strings with a leading dollar
   // sign (for example `$1.25`). Accept that documented presentation while
   // keeping arithmetic strictly decimal.
   const normalized = value.trim().replace(/^\$(?=\d|\.\d)/, '');
