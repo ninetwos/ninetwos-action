@@ -1,4 +1,4 @@
-# Third-Party Notices — NINETWOS Action 0.1.0-pre.0
+# Third-Party Notices — NineTwo's Action 0.1.0
 
 The standalone Action bundle (`ninetwos-action-bundle.js`) and the bundled
 `dist/action.js` contain the third-party software identified below. This notice
@@ -42,15 +42,15 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## NINETWOS packages bundled into the Action
+## NineTwo's packages bundled into the Action
 
-`@ninetwos-/sdk@0.1.0-pre.0` and `@ninetwos-/cli@0.1.0-pre.0` are MIT licensed
+`@ninetwos-/sdk@0.1.0` and `@ninetwos-/cli@0.1.0` are MIT licensed
 and are bundled into `dist/action.js`.
 
 ```text
 MIT License
 
-Copyright (c) 2026 NINETWO's
+Copyright (c) 2026 NineTwo's
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

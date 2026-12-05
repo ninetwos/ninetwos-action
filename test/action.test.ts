@@ -58,7 +58,7 @@ test('GitHub Action adapter writes outputs, findings JSON, SARIF, and step summa
   const findings = JSON.parse(output['findings-json']!);
   assert.equal(findings.findings.length, 1);
   assert.equal(findings.budget.estimated_max_cost.hard_limit, false);
-  assert.match(readFileSync(stepSummary, 'utf8'), /NINETWOS security analysis/);
+  assert.match(readFileSync(stepSummary, 'utf8'), /NineTwo's security analysis/);
 });
 
 test('GitHub Action untrusted default skips before any network call', async (t) => {

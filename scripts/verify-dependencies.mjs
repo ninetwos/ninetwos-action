@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path';
 const root = process.cwd();
 const packageJson = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const expected = {
-  '@ninetwos-/sdk': '0.1.0-pre.0',
-  '@ninetwos-/cli': '0.1.0-pre.0',
+  '@ninetwos-/sdk': '0.1.0',
+  '@ninetwos-/cli': '0.1.0',
   diff: '8.0.4',
 };
 const allowedLicenses = new Set([

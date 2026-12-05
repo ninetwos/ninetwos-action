@@ -77,6 +77,5 @@ API for actual consumption.
 
 ## Supported versions
 
-Only the current pre-release source is supported during DE-06. Security fixes
-will be applied to the qualified SDK/CLI pins and the action branch before any
-release process is considered.
+The latest released version receives security fixes. Older releases may be
+superseded; see the repository's release history.

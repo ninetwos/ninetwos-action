@@ -1213,7 +1213,7 @@ var ChatCompletionStream = class {
 
 // node_modules/@ninetwos-/sdk/dist/version.js
 var SDK_NAME = "@ninetwos-/sdk";
-var SDK_VERSION = "0.1.0-pre.0";
+var SDK_VERSION = "0.1.0";
 
 // node_modules/@ninetwos-/sdk/dist/transport/retry.js
 var DEFAULT_RETRY = {
@@ -1339,7 +1339,7 @@ var RequestAbortScope = class {
       return void 0;
     const timer = setTimeout(() => {
       this.state.timedOutPhase ??= phase;
-      this.controller.abort(new Error(`NINETWOS SDK ${phase} timeout`));
+      this.controller.abort(new Error(`NineTwo's SDK ${phase} timeout`));
     }, ms);
     this.timers.add(timer);
     return timer;
@@ -1423,10 +1423,10 @@ var FetchTransport = class {
     const url = new URL(options.baseUrl);
     const loopback = ["127.0.0.1", "localhost", "[::1]", "::1"].includes(url.hostname);
     if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
-      throw new TypeError("NINETWOS SDK requires HTTPS for non-loopback API origins to protect the API key.");
+      throw new TypeError("NineTwo's SDK requires HTTPS for non-loopback API origins to protect the API key.");
     }
     if (url.username || url.password) {
-      throw new TypeError("NINETWOS SDK baseUrl must not contain credentials.");
+      throw new TypeError("NineTwo's SDK baseUrl must not contain credentials.");
     }
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.apiKey = options.apiKey;
@@ -4089,7 +4089,7 @@ function toSarif(document2) {
       {
         tool: {
           driver: {
-            name: "NINETWOS",
+            name: "NineTwo's",
             version: document2.tool.version,
             informationUri: "https://github.com/ninetwos/ninetwos-action",
             rules
@@ -4254,7 +4254,7 @@ function skippedResult(config, context, reason, summary, deps, warnings = []) {
   const budget = emptyBudget(config, void 0, 0);
   const document2 = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0-pre.0" },
+    tool: { name: "ninetwos-action", version: "0.1.0" },
     status: "skipped",
     advisory: config.gate === "advisory",
     summary,
@@ -4272,7 +4272,7 @@ function skippedResult(config, context, reason, summary, deps, warnings = []) {
     document: document2,
     outputFiles: {},
     annotations: [],
-    summaryMarkdown: `## NINETWOS advisory analysis
+    summaryMarkdown: `## NineTwo's advisory analysis
 
 Skipped: ${summary}
 `
@@ -4389,14 +4389,14 @@ function findingAnnotations(findings, gate) {
       message: truncate(`${finding.title}: ${finding.message}`, 1e3),
       ...finding.file ? { file: finding.file } : {},
       ...finding.start_line !== void 0 ? { line: finding.start_line } : {},
-      title: `NINETWOS ${finding.severity}${finding.qualified ? "" : " (unqualified)"}`
+      title: `NineTwo's ${finding.severity}${finding.qualified ? "" : " (unqualified)"}`
     });
   }
   return annotations;
 }
 function summaryMarkdown(document2) {
   const lines = [
-    "## NINETWOS security analysis",
+    "## NineTwo's security analysis",
     "",
     document2.status === "skipped" ? `**Skipped:** ${document2.summary}` : `**${document2.advisory ? "Advisory" : "Qualified gate"}:** ${document2.summary}`,
     "",
@@ -4629,7 +4629,7 @@ async function resolveModel(client, config) {
 function skipWithOperation(config, context, reason, summary, operation, budget, deps, warnings = []) {
   const document2 = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0-pre.0" },
+    tool: { name: "ninetwos-action", version: "0.1.0" },
     status: "skipped",
     advisory: config.gate === "advisory",
     summary,
@@ -4744,7 +4744,7 @@ async function runCi(inputConfig, deps = {}) {
       pollIntervalMs: 250
     },
     ...deps.fetch ? { fetch: deps.fetch } : {},
-    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos-/sdk node/${process.versions.node}`
+    userAgent: `ninetwos-action/0.1.0 @ninetwos-/sdk node/${process.versions.node}`
   });
   const model = await resolveModel(client, config);
   config = { ...config, maxCompletionTokens: model.maxCompletionTokens };
@@ -4923,10 +4923,10 @@ async function runCi(inputConfig, deps = {}) {
               mode: fileMode(config.workspace, path)
             })
           );
-          const safeTitle = `NINETWOS: ${findings.length} advisory fix suggestion(s)`;
+          const safeTitle = `NineTwo's: ${findings.length} advisory fix suggestion(s)`;
           const body = redactText(
             [
-              "## NINETWOS advisory code suggestions",
+              "## NineTwo's advisory code suggestions",
               "",
               "This draft pull request was created because `write-mode=pr` was explicitly configured.",
               "It was **not** auto-merged. Review every change before merging.",
@@ -4969,7 +4969,7 @@ async function runCi(inputConfig, deps = {}) {
   } : void 0;
   const rawDocument = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0-pre.0" },
+    tool: { name: "ninetwos-action", version: "0.1.0" },
     status: "completed",
     advisory: config.gate === "advisory",
     summary: safeSummary,
@@ -5008,7 +5008,7 @@ function buildErrorDocument(error, secrets = []) {
   const failure = error instanceof RunFailure ? error : void 0;
   return {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0-pre.0" },
+    tool: { name: "ninetwos-action", version: "0.1.0" },
     status: "error",
     error: redactValue(
       {
@@ -5250,7 +5250,7 @@ async function runAction(env = process.env) {
       secrets
     );
     annotation(env, "error", truncate2(message, 1e3), {
-      title: "NINETWOS action failed"
+      title: "NineTwo's action failed"
     });
     if (!env.GITHUB_OUTPUT) {
       process.stderr.write(
@@ -5282,8 +5282,8 @@ export {
   runAction
 };
 
-/*! NINETWOS-ACTION-THIRD-PARTY-NOTICES
- * # Third-Party Notices — NINETWOS Action 0.1.0-pre.0
+/*! NineTwo's-ACTION-THIRD-PARTY-NOTICES
+ * # Third-Party Notices — NineTwo's Action 0.1.0
  * 
  * The standalone Action bundle (`ninetwos-action-bundle.js`) and the bundled
  * `dist/action.js` contain the third-party software identified below. This notice
@@ -5327,15 +5327,15 @@ export {
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  * ```
  * 
- * ## NINETWOS packages bundled into the Action
+ * ## NineTwo's packages bundled into the Action
  * 
- * `@ninetwos-/sdk@0.1.0-pre.0` and `@ninetwos-/cli@0.1.0-pre.0` are MIT licensed
+ * `@ninetwos-/sdk@0.1.0` and `@ninetwos-/cli@0.1.0` are MIT licensed
  * and are bundled into `dist/action.js`.
  * 
  * ```text
  * MIT License
  * 
- * Copyright (c) 2026 NINETWO's
+ * Copyright (c) 2026 NineTwo's
  * 
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal

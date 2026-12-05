@@ -1,35 +1,21 @@
-# NINETWOS GitHub Action and generic CI
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ninetwos/ninetwos-docs/main/public/media/ninetwos-white.svg">
+    <img alt="NineTwo's" src="https://raw.githubusercontent.com/ninetwos/ninetwos-docs/main/public/media/ninetwos-black.svg" width="220">
+  </picture>
+</p>
+
+# NineTwo's GitHub Action
 
 Advisory-by-default security analysis for GitHub Actions and other CI systems,
-built on the unpublished pre-release `@ninetwos-/sdk` and `@ninetwos-/cli`.
+built on `@ninetwos-/sdk` and `@ninetwos-/cli`.
 
-- **No default model and no hardcoded model token limits.** Callers select the
-  model; the output limit comes from the model's dynamic capability projection
-  unless explicitly supplied.
-- **Advisory unless explicitly gated.** Model findings never fail a job or
-  become a release-blocking verdict unless `gate: enforce` and a `fail-on`
-  severity are both configured. Untrusted pull request/fork/Dependabot
-  contexts require a separate gate opt-in.
-- **Structured output.** Writes a findings JSON document and a SARIF 2.1.0
-  file. SARIF is validated against the official OASIS schema in tests.
-- **Safe operation identity.** Deterministic idempotency keys are derived from
-  repository, workflow, run/job identity, authorized content digest, model,
-  and analysis configuration. Reruns reuse the key; an explicit nonce requests
-  a new operation.
-- **Recovery, not blind retry.** Uses the SDK operation/recovery layer,
-  same-key replay, and request status. No streaming restart, no new key after
-  an ambiguous dispatch.
-- **Untrusted-context protections.** No implicit repository discovery, no
-  shell execution, no writes for untrusted contexts, explicit bounded input
-  paths, separate secret-use opt-ins, and redacted output.
-- **Opt-in code changes only.** Suggested fixes are data by default. `patch`,
-  `apply`, and `pr` modes are separately enabled, path-bounded, and never
-  auto-merge.
-- **Honest cost reporting.** Distinguishes a client-side estimated maximum,
-  the server-authorized reservation (not exposed by the SDK), actual settled
-  consumption from metering records, and client-observed workflow aggregates.
-  None of the estimates or client guards is an authoritative/hard spending
-  limit.
+[![Release](https://img.shields.io/github/v/release/ninetwos/ninetwos-action?label=release)](https://github.com/ninetwos/ninetwos-action/releases) [![Node](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/) [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[Documentation](https://docs.ninetwos.com) · [Console](https://console.ninetwos.com) · [CI guide](https://docs.ninetwos.com/docs/ci) · [Releases](https://github.com/ninetwos/ninetwos-action/releases)
+
+The action is distributed through GitHub Releases. It does not publish to npm or
+the GitHub Marketplace.
 
 ## GitHub Action
 
@@ -39,9 +25,9 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: ninetwos/ninetwos-action@<commit-sha>
+  - uses: ninetwos/ninetwos-action@v0.1.0
     with:
-      model: <caller-selected-model>
+      model: zuv-0.5 # caller-selected model
       paths: |
         src/auth.ts
         src/session.ts
@@ -52,11 +38,10 @@ steps:
       NINETWOS_API_KEY: ${{ secrets.NINETWOS_API_KEY }}
 ```
 
-The action does not scan directories or expand globs. `paths` must name
-individual workspace-relative files. It never checks out or executes code from
-a pull request. For `pull_request` from forks, `pull_request_target`, and
-Dependabot, the default is a successful skip with no secret read and no
-network dispatch.
+`paths` names individual workspace-relative files. The action does not scan
+directories or expand globs, and it never checks out or executes pull-request
+code. For forks, `pull_request_target`, and Dependabot, the default is a
+successful skip with no secret read and no network dispatch.
 
 ### Explicit untrusted analysis
 
@@ -213,30 +198,20 @@ budget/authorization controls for authoritative limits.
 - Untrusted contexts do not read an API credential unless
   `allow-untrusted-analysis` and `allow-untrusted-secrets` are both explicit.
 - Errors and findings redact the configured API key, GitHub token, bearer
-  tokens, and common NINETWOS/GitHub credential shapes.
+  tokens, and common NineTwo's/GitHub credential shapes.
 - Operation state contains the canonical request and may therefore contain
   source text. It is written with mode `0600`, removed after successful
   default runs, and retained only for recovery or when `operation-file` is
   explicit. Protect it accordingly.
 
 See [SECURITY.md](SECURITY.md) and [docs/sdk-integration.md](docs/sdk-integration.md).
-
 ## Development
 
-Requires Node.js 22+ (the action runtime is Node 24). The SDK and CLI are
-unpublished; build/pack them separately from the qualified commits, then
-install them without saving machine-specific paths:
+Requires Node.js 22+ (the action runtime is Node 24). The release dependencies
+are `@ninetwos-/sdk@0.1.0` and `@ninetwos-/cli@0.1.0`.
 
 ```sh
-git clone https://github.com/ninetwos/ninetwos-node.git
-git -C ninetwos-node checkout d4bdf9ddab6a8d1caaa84241bfab9035fa536655
-git clone https://github.com/ninetwos/ninetwos-cli.git
-git -C ninetwos-cli checkout 6d994ec60bb2eae5c47818b071073f967e43170d
-
-NINETWOS_SDK_DIR="$PWD/ninetwos-node" \
-NINETWOS_CLI_DIR="$PWD/ninetwos-cli" \
-  npm run setup:local
-
+npm install
 npm run typecheck
 npm test
 npm run build
@@ -246,37 +221,29 @@ npm run pack:test
 # or: npm run ci
 ```
 
-The CLI pin includes its strict-validation and JSON completed-replay handling.
-The SDK pin is a test-only, runtime-compatible descendant of the CLI's
-qualified SDK runtime pin. `setup:local` verifies both commits before building.
-
-`setup:local` copies sources to temporary build directories when a `dist/`
-artifact is not present. It never modifies the source checkouts, never
-publishes, and never writes local tarball paths into `package.json`.
-`package.json` retains the intended release dependency versions. The locally
-built tarballs are named `ninetwos--sdk-0.1.0-pre.0.tgz` and
-`ninetwos--cli-0.1.0-pre.0.tgz`.
+For source-level integration work, `npm run setup:local` verifies the qualified
+SDK and CLI release commits and installs their locally built tarballs without
+writing machine-specific paths into the manifest. It never publishes anything.
 
 ### Dependency and license choices
 
-This package is MIT licensed. Runtime dependencies are intentionally limited
-to:
+The action is MIT licensed. Runtime dependencies are:
 
-- `@ninetwos-/sdk@0.1.0-pre.0` (MIT; zero runtime dependencies);
-- `@ninetwos-/cli@0.1.0-pre.0` (MIT; optional OS keychain integration);
+- `@ninetwos-/sdk@0.1.0` (MIT; zero runtime dependencies);
+- `@ninetwos-/cli@0.1.0` (MIT; optional OS keychain integration);
 - `diff@8.0.4` (BSD-3-Clause) for local unified patch generation.
 
-TypeScript, `tsx`, `esbuild`, and `ajv` are development-only. The optional
-CLI keychain package is MIT; its platform binaries retain upstream notices
-(including the Linux libdbus dual license documented by the CLI). The
-verification script checks direct and transitive installed licenses, intended
-versions, the absence of machine-specific paths, and the standalone action
-bundle.
+TypeScript, `tsx`, `esbuild`, and `ajv` are development-only. The verification
+script checks direct and transitive licenses, intended versions, the absence of
+machine-specific paths, and the standalone action bundle.
 
-The SDK and CLI tarballs are for local development/testing only. Nothing in
-this repository publishes npm packages, GitHub releases, or Marketplace
-listings.
+## Support and security
+
+- [Documentation](https://docs.ninetwos.com/docs/ci)
+- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Support](SUPPORT.md)
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT © NineTwo's. See [LICENSE](LICENSE).

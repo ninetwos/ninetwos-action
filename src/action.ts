@@ -252,7 +252,7 @@ export async function runAction(
       secrets,
     );
     annotation(env, 'error', truncate(message, 1_000), {
-      title: 'NINETWOS action failed',
+      title: 'NineTwo\'s action failed',
     });
     if (!env.GITHUB_OUTPUT) {
       process.stderr.write(

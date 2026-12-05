@@ -104,7 +104,7 @@ export function toSarif(document: FindingsDocument): Record<string, unknown> {
       {
         tool: {
           driver: {
-            name: 'NINETWOS',
+            name: 'NineTwo\'s',
             version: document.tool.version,
             informationUri: 'https://github.com/ninetwos/ninetwos-action',
             rules,

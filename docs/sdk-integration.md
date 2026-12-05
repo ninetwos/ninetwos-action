@@ -1,13 +1,13 @@
 # SDK/CLI integration notes
 
-## Qualified sources
+## Verified sources
 
 | Component | Repository | Commit | Package |
 | --- | --- | --- | --- |
-| SDK | `ninetwos/ninetwos-node` | `d4bdf9ddab6a8d1caaa84241bfab9035fa536655` | `@ninetwos-/sdk@0.1.0-pre.0` |
-| CLI | `ninetwos/ninetwos-cli` | `6d994ec60bb2eae5c47818b071073f967e43170d` | `@ninetwos-/cli@0.1.0-pre.0` |
+| SDK | `ninetwos/ninetwos-node` | `8d8b479111dfb8dca7d8a826f85305c63dfd3279` | `@ninetwos-/sdk@0.1.0` |
+| CLI | `ninetwos/ninetwos-cli` | `a8ccb0fb71b7d4931d50a647ff2aa689efa1a3b1` | `@ninetwos-/cli@0.1.0` |
 
-Both packages are unpublished. The action's `package.json` declares the
+Both packages are published on npm. The action's `package.json` declares the
 intended release versions, while `scripts/setup-local-deps.mjs` installs
 locally built tarballs with `--no-save`. The script verifies the source
 commits, copies sources before building if `dist/` is absent, and never writes
@@ -16,9 +16,9 @@ machine-specific paths or publishes anything. Local tarball names use the
 and `ninetwos--cli-*.tgz`.
 
 The CLI commit contains the final Windows-safe npm launcher, CI updates, and
-adoption of the qualified SDK's strict-validation/JSON-completed-replay
+adoption of the verified SDK's strict-validation/JSON-completed-replay
 semantics. Its review/content/error APIs used here are compatible with SDK
-`479fb6f`, which is a test-only descendant of the CLI's qualified SDK runtime
+`479fb6f`, which is a test-only descendant of the CLI's verified SDK runtime
 pin (`860541c`); the SDK runtime source is unchanged between those commits.
 
 ## What the action uses
@@ -101,7 +101,7 @@ Exit mapping follows the CLI's stable contract:
 | Condition | Exit |
 | --- | ---: |
 | success, advisory findings, safe skip | 0 |
-| explicitly qualified blocking gate | 1 |
+| explicitly verified blocking gate | 1 |
 | usage/configuration/structural input error | 2 or 12 as mapped |
 | authentication/permission/not found | 3 / 4 / 5 |
 | idempotency/terminal conflict | 6 |
@@ -110,6 +110,6 @@ Exit mapping follows the CLI's stable contract:
 | unresolved outcome or reconciliation required | 11 |
 | local interruption | 130 |
 
-The action never converts model findings into a failure unless the qualified
+The action never converts model findings into a failure unless the verified
 gate explicitly allows it. Infrastructure and recovery errors remain
 operational failures.
