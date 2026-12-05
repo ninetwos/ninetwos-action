@@ -78,7 +78,7 @@ try {
   const installed = join(consumer, 'node_modules/@ninetwos/action');
   const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
   if (manifest.name !== '@ninetwos/action') throw new Error('Installed action package name changed.');
-  if (manifest.version !== '0.1.0') throw new Error('Installed action version mismatch.');
+  if (manifest.version !== '0.1.1') throw new Error('Installed action version mismatch.');
   if (manifest.bin?.['ninetwos-ci'] !== './dist/cli.js') {
     throw new Error('Installed action lost its ninetwos-ci executable.');
   }

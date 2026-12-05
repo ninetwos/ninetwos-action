@@ -4112,6 +4112,10 @@ function toSarif(document2) {
   };
 }
 
+// src/types.ts
+var ACTION_NAME = "ninetwos-action";
+var ACTION_VERSION = "0.1.1";
+
 // src/errors.ts
 var RunFailure = class extends Error {
   constructor(mapping, files = {}) {
@@ -4254,7 +4258,7 @@ function skippedResult(config, context, reason, summary, deps, warnings = []) {
   const budget = emptyBudget(config, void 0, 0);
   const document2 = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0" },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: "skipped",
     advisory: config.gate === "advisory",
     summary,
@@ -4629,7 +4633,7 @@ async function resolveModel(client, config) {
 function skipWithOperation(config, context, reason, summary, operation, budget, deps, warnings = []) {
   const document2 = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0" },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: "skipped",
     advisory: config.gate === "advisory",
     summary,
@@ -4744,7 +4748,7 @@ async function runCi(inputConfig, deps = {}) {
       pollIntervalMs: 250
     },
     ...deps.fetch ? { fetch: deps.fetch } : {},
-    userAgent: `ninetwos-action/0.1.0 @ninetwos-/sdk node/${process.versions.node}`
+    userAgent: `ninetwos-action/${ACTION_VERSION} @ninetwos-/sdk node/${process.versions.node}`
   });
   const model = await resolveModel(client, config);
   config = { ...config, maxCompletionTokens: model.maxCompletionTokens };
@@ -4969,7 +4973,7 @@ async function runCi(inputConfig, deps = {}) {
   } : void 0;
   const rawDocument = {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0" },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: "completed",
     advisory: config.gate === "advisory",
     summary: safeSummary,
@@ -5008,7 +5012,7 @@ function buildErrorDocument(error, secrets = []) {
   const failure = error instanceof RunFailure ? error : void 0;
   return {
     schema_version: "1.0",
-    tool: { name: "ninetwos-action", version: "0.1.0" },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: "error",
     error: redactValue(
       {
@@ -5283,7 +5287,7 @@ export {
 };
 
 /*! NineTwo's-ACTION-THIRD-PARTY-NOTICES
- * # Third-Party Notices — NineTwo's Action 0.1.0
+ * # Third-Party Notices — NineTwo's Action 0.1.1
  * 
  * The standalone Action bundle (`ninetwos-action-bundle.js`) and the bundled
  * `dist/action.js` contain the third-party software identified below. This notice

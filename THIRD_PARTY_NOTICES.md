@@ -1,4 +1,4 @@
-# Third-Party Notices — NineTwo's Action 0.1.0
+# Third-Party Notices — NineTwo's Action 0.1.1
 
 The standalone Action bundle (`ninetwos-action-bundle.js`) and the bundled
 `dist/action.js` contain the third-party software identified below. This notice

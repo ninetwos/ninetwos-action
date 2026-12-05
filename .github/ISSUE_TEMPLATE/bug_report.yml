@@ -7,7 +7,7 @@ body:
     id: product
     attributes:
       label: Product and version
-      description: For example, ninetwos-cli 0.1.0, Python 0.1.0rc1, or Action v0.1.0.
+      description: For example, ninetwos-cli 0.1.0, Python 0.1.0rc1, or Action v0.1.1.
     validations:
       required: true
   - type: textarea
