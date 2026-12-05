@@ -43,12 +43,28 @@ export function normalizeRelativePath(input: string): string {
   return parts.filter((part) => part !== '' && part !== '.').join('/');
 }
 
+function isGitMetadataPath(normalized: string): boolean {
+  const lower = normalized.toLowerCase();
+  return lower === '.git' || lower.startsWith('.git/');
+}
+
+function isWorkflowPath(normalized: string): boolean {
+  const lower = normalized.toLowerCase();
+  return lower === '.github/workflows' || lower.startsWith('.github/workflows/');
+}
+
+function assertNeverWritable(normalized: string, original: string): void {
+  // Case-insensitive filesystems (macOS/Windows runners) resolve `.GIT` and
+  // `.GitHub/Workflows` to the protected directories. Compare case-folded on
+  // every platform so the guarantee does not depend on the runner filesystem.
+  if (isGitMetadataPath(normalized) || isWorkflowPath(normalized)) {
+    throw new PathBoundError('Path is never writable.', original);
+  }
+}
+
 export function isWritePathAllowed(relative: string, writePaths: readonly string[]): boolean {
   const normalized = normalizeRelativePath(relative);
-  if (normalized === '.git' || normalized.startsWith('.git/')) return false;
-  if (normalized === '.github/workflows' || normalized.startsWith('.github/workflows/')) {
-    return false;
-  }
+  if (isGitMetadataPath(normalized) || isWorkflowPath(normalized)) return false;
   return writePaths.some((entry) => {
     const bound = normalizeRelativePath(entry);
     return bound === '.' || normalized === bound || normalized.startsWith(`${bound}/`);
@@ -87,6 +103,7 @@ export function ensureSafeDirectory(workspace: string, relativeDir: string): str
   const root = realpathSync(workspace);
   const normalized = normalizeRelativePath(relativeDir);
   if (normalized === '.') return root;
+  assertNeverWritable(normalized, relativeDir);
   let current = root;
   for (const part of normalized.split('/')) {
     current = resolve(current, part);
@@ -116,6 +133,7 @@ export function writeWorkspaceFile(
   options: { mode?: number; overwrite?: boolean; allowWritePaths?: readonly string[] } = {},
 ): string {
   const normalized = normalizeRelativePath(relativeFile);
+  assertNeverWritable(normalized, relativeFile);
   if (options.allowWritePaths && !isWritePathAllowed(normalized, options.allowWritePaths)) {
     throw new PathBoundError('Write path is not explicitly authorized.', relativeFile);
   }

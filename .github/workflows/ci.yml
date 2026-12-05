@@ -18,13 +18,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-node
-          ref: 479fb6fd3d0fae467befb33b0916d211724a1d8c
+          ref: 38fdba8a9b05cb059b7d7e36a4e44c373bdd395c
           path: .deps/sdk
           token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-cli
-          ref: 4baf57e9cc3a5d8e08e68710cd941e1dc2c5169f
+          ref: eb183b72916133d333ead9b96614502f2ce37e4c
           path: .deps/cli
           token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
       - uses: actions/setup-node@v4

@@ -18,7 +18,11 @@ function pow10(exp: number): bigint {
 }
 
 export function parseDecimal(value: string): Decimal {
-  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(value.trim());
+  // DE-00A pricing examples use exact decimal strings with a leading dollar
+  // sign (for example `$1.25`). Accept that documented presentation while
+  // keeping arithmetic strictly decimal.
+  const normalized = value.trim().replace(/^\$(?=\d|\.\d)/, '');
+  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(normalized);
   if (!match) throw new Error(`Invalid decimal amount: ${value}`);
   const whole = match[1] ?? '0';
   const fraction = match[2] ?? match[3] ?? '';
@@ -153,7 +157,7 @@ export function settledConsumptionReport(
   const price = record.price ?? null;
   const derived = price
     ? {
-        amount: sumCost(price, record.usage.prompt_tokens, record.usage.completion_tokens),
+        amount: sumCost(price, record.usage.input_tokens, record.usage.output_tokens),
         currency: price.currency,
         authoritative: false as const,
         computed: true as const,
@@ -165,8 +169,8 @@ export function settledConsumptionReport(
     status: 'settled',
     authoritative: true,
     usage: {
-      input_tokens: record.usage.prompt_tokens,
-      output_tokens: record.usage.completion_tokens,
+      input_tokens: record.usage.input_tokens,
+      output_tokens: record.usage.output_tokens,
       total_tokens: record.usage.total_tokens,
     },
     metering_record_id: record.id,
