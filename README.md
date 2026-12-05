@@ -229,9 +229,9 @@ install them without saving machine-specific paths:
 
 ```sh
 git clone https://github.com/ninetwos/ninetwos-node.git
-git -C ninetwos-node checkout 479fb6fd3d0fae467befb33b0916d211724a1d8c
+git -C ninetwos-node checkout 38fdba8a9b05cb059b7d7e36a4e44c373bdd395c
 git clone https://github.com/ninetwos/ninetwos-cli.git
-git -C ninetwos-cli checkout 4baf57e9cc3a5d8e08e68710cd941e1dc2c5169f
+git -C ninetwos-cli checkout eb183b72916133d333ead9b96614502f2ce37e4c
 
 NINETWOS_SDK_DIR="$PWD/ninetwos-node" \
 NINETWOS_CLI_DIR="$PWD/ninetwos-cli" \

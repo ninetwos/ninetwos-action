@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { analysisConfigDigest, contentDigestFor, deriveOperationIdentity } from '../src/operation.js';
-import { buildEstimate, sumCost, addDecimal, compareDecimal } from '../src/budget.js';
+import { buildEstimate, sumCost, addDecimal, compareDecimal, settledConsumptionReport } from '../src/budget.js';
 import { detectUntrustedContext } from '../src/context.js';
 import { evaluateGate } from '../src/gate.js';
 import {
@@ -103,6 +103,19 @@ test('estimated maximum cost is explicitly non-authoritative and exact decimal a
   } finally {
     cleanup(workspace);
   }
+});
+
+test('settled consumption uses the public metering input/output fields', () => {
+  const record = {
+    usage: { input_tokens: 12, output_tokens: 7, total_tokens: 19 },
+    price: { currency: 'USD', input_per_million_tokens: '$1.25', output_per_million_tokens: '$2.85' },
+    outcome: 'completed',
+  } as never;
+  const report = settledConsumptionReport(record, 'USD');
+  assert.equal(report.usage?.input_tokens, 12);
+  assert.equal(report.usage?.output_tokens, 7);
+  assert.equal(report.usage?.total_tokens, 19);
+  assert.equal(report.derived_cost?.amount, '0.00003495');
 });
 
 test('documented dollar-prefixed pricing strings are accepted exactly', () => {

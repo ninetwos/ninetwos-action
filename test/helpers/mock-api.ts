@@ -131,8 +131,8 @@ export async function startMockApi(options: MockApiOptions = {}): Promise<MockAp
       const records = state.usageRecords;
       const summary = {
         requests: records.length,
-        input_tokens: records.reduce((sum, record) => sum + Number((record.usage as { prompt_tokens?: number })?.prompt_tokens ?? 0), 0),
-        output_tokens: records.reduce((sum, record) => sum + Number((record.usage as { completion_tokens?: number })?.completion_tokens ?? 0), 0),
+        input_tokens: records.reduce((sum, record) => sum + Number((record.usage as { input_tokens?: number })?.input_tokens ?? 0), 0),
+        output_tokens: records.reduce((sum, record) => sum + Number((record.usage as { output_tokens?: number })?.output_tokens ?? 0), 0),
         measured: records.length,
         errors: 0,
         completed: records.length,
@@ -215,7 +215,7 @@ export async function startMockApi(options: MockApiOptions = {}): Promise<MockAp
         id: `meter-${requestId}`,
         execution_id: requestId,
         model: { id: modelId, name: 'Zuv Test' },
-        usage: { prompt_tokens: 12, completion_tokens: 7, total_tokens: 19 },
+        usage: { input_tokens: 12, output_tokens: 7, total_tokens: 19 },
         finish_reason: 'stop',
         outcome: 'completed',
         price: pricing,

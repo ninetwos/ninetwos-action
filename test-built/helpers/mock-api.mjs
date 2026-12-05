@@ -47,7 +47,7 @@ export async function startMockApi() {
         id: `meter-${entry.completion.id}`,
         execution_id: entry.completion.id,
         model: { id: 'zuv-test', name: 'Zuv Test' },
-        usage: entry.completion.usage,
+        usage: { input_tokens: entry.completion.usage.prompt_tokens, output_tokens: entry.completion.usage.completion_tokens, total_tokens: entry.completion.usage.total_tokens },
         finish_reason: 'stop',
         outcome: 'completed',
         price: model.pricing,

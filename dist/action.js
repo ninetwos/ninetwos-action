@@ -3281,7 +3281,8 @@ function pow10(exp) {
   return 10n ** BigInt(exp);
 }
 function parseDecimal(value) {
-  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(value.trim());
+  const normalized = value.trim().replace(/^\$(?=\d|\.\d)/, "");
+  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(normalized);
   if (!match) throw new Error(`Invalid decimal amount: ${value}`);
   const whole = match[1] ?? "0";
   const fraction = match[2] ?? match[3] ?? "";
@@ -3394,7 +3395,7 @@ function settledConsumptionReport(record, fallbackCurrency) {
   }
   const price = record.price ?? null;
   const derived = price ? {
-    amount: sumCost(price, record.usage.prompt_tokens, record.usage.completion_tokens),
+    amount: sumCost(price, record.usage.input_tokens, record.usage.output_tokens),
     currency: price.currency,
     authoritative: false,
     computed: true,
@@ -3405,8 +3406,8 @@ function settledConsumptionReport(record, fallbackCurrency) {
     status: "settled",
     authoritative: true,
     usage: {
-      input_tokens: record.usage.prompt_tokens,
-      output_tokens: record.usage.completion_tokens,
+      input_tokens: record.usage.input_tokens,
+      output_tokens: record.usage.output_tokens,
       total_tokens: record.usage.total_tokens
     },
     metering_record_id: record.id,

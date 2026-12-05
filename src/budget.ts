@@ -157,7 +157,7 @@ export function settledConsumptionReport(
   const price = record.price ?? null;
   const derived = price
     ? {
-        amount: sumCost(price, record.usage.prompt_tokens, record.usage.completion_tokens),
+        amount: sumCost(price, record.usage.input_tokens, record.usage.output_tokens),
         currency: price.currency,
         authoritative: false as const,
         computed: true as const,
@@ -169,8 +169,8 @@ export function settledConsumptionReport(
     status: 'settled',
     authoritative: true,
     usage: {
-      input_tokens: record.usage.prompt_tokens,
-      output_tokens: record.usage.completion_tokens,
+      input_tokens: record.usage.input_tokens,
+      output_tokens: record.usage.output_tokens,
       total_tokens: record.usage.total_tokens,
     },
     metering_record_id: record.id,
