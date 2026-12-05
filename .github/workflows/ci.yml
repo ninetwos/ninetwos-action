@@ -20,13 +20,11 @@ jobs:
           repository: ninetwos/ninetwos-node
           ref: 38fdba8a9b05cb059b7d7e36a4e44c373bdd395c
           path: .deps/sdk
-          token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-cli
           ref: eb183b72916133d333ead9b96614502f2ce37e4c
           path: .deps/cli
-          token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
