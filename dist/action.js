@@ -6,10 +6,10 @@ import { randomUUID as randomUUID3 } from "node:crypto";
 import { existsSync as existsSync2, realpathSync as realpathSync2 } from "node:fs";
 import { isAbsolute as isAbsolute2, resolve as resolve3 } from "node:path";
 
-// node_modules/@ninetwos/sdk/dist/client.js
+// node_modules/@ninetwos-/sdk/dist/client.js
 import { randomUUID as randomUUID2 } from "node:crypto";
 
-// node_modules/@ninetwos/sdk/dist/errors.js
+// node_modules/@ninetwos-/sdk/dist/errors.js
 var NinetwosError = class extends Error {
   code;
   status;
@@ -448,7 +448,7 @@ function operationReasonForError(error) {
   return "ambiguous_response";
 }
 
-// node_modules/@ninetwos/sdk/dist/idempotency/canonical.js
+// node_modules/@ninetwos-/sdk/dist/idempotency/canonical.js
 import { createHash } from "node:crypto";
 function isValidIdempotencyKey(value) {
   return typeof value === "string" && value.length >= 1 && value.length <= 200 && !/[\p{Cc}\s]/u.test(value);
@@ -609,7 +609,7 @@ function canonicalChatRequest(input) {
   return { canonicalPayload, payloadDigest: payloadDigest(canonicalPayload), request: request2 };
 }
 
-// node_modules/@ninetwos/sdk/dist/idempotency/operation.js
+// node_modules/@ninetwos-/sdk/dist/idempotency/operation.js
 import { randomUUID } from "node:crypto";
 var Operation = class {
   id;
@@ -674,7 +674,7 @@ var Operation = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/resources/chat.js
+// node_modules/@ninetwos-/sdk/dist/resources/chat.js
 var ChatCompletions = class {
   client;
   constructor(client) {
@@ -706,7 +706,7 @@ var ChatCompletions = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/resources/models.js
+// node_modules/@ninetwos-/sdk/dist/resources/models.js
 var ModelsResource = class {
   client;
   constructor(client) {
@@ -745,7 +745,7 @@ var ModelsResource = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/resources/operations.js
+// node_modules/@ninetwos-/sdk/dist/resources/operations.js
 var OperationsResource = class {
   client;
   constructor(client) {
@@ -772,7 +772,7 @@ var OperationsResource = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/resources/requests.js
+// node_modules/@ninetwos-/sdk/dist/resources/requests.js
 var UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 var RequestsResource = class {
   client;
@@ -794,7 +794,7 @@ var RequestsResource = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/resources/usage.js
+// node_modules/@ninetwos-/sdk/dist/resources/usage.js
 var DAY = /^\d{4}-\d{2}-\d{2}$/;
 function validDay(value) {
   if (!DAY.test(value))
@@ -832,7 +832,7 @@ var UsageResource = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/streaming/sse.js
+// node_modules/@ninetwos-/sdk/dist/streaming/sse.js
 var SSEIdleTimeoutError = class extends Error {
   constructor(message) {
     super(message);
@@ -935,7 +935,7 @@ async function* parseSSE(body, options = {}) {
   }
 }
 
-// node_modules/@ninetwos/sdk/dist/streaming/chat-stream.js
+// node_modules/@ninetwos-/sdk/dist/streaming/chat-stream.js
 function sameUsage(a, b) {
   return a !== void 0 && a.prompt_tokens === b.prompt_tokens && a.completion_tokens === b.completion_tokens && a.total_tokens === b.total_tokens;
 }
@@ -1211,11 +1211,11 @@ var ChatCompletionStream = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/version.js
-var SDK_NAME = "@ninetwos/sdk";
+// node_modules/@ninetwos-/sdk/dist/version.js
+var SDK_NAME = "@ninetwos-/sdk";
 var SDK_VERSION = "0.1.0-pre.0";
 
-// node_modules/@ninetwos/sdk/dist/transport/retry.js
+// node_modules/@ninetwos-/sdk/dist/transport/retry.js
 var DEFAULT_RETRY = {
   maxRetries: 2,
   baseDelayMs: 250,
@@ -1299,7 +1299,7 @@ async function sleepForRetry(ms, signal, serverMayHaveExecuted) {
   }
 }
 
-// node_modules/@ninetwos/sdk/dist/transport/fetch-transport.js
+// node_modules/@ninetwos-/sdk/dist/transport/fetch-transport.js
 var PRE_DISPATCH_CONNECT_CODES = /* @__PURE__ */ new Set([
   "ECONNREFUSED",
   "ENOTFOUND",
@@ -1629,7 +1629,7 @@ var FetchTransport = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/client.js
+// node_modules/@ninetwos-/sdk/dist/client.js
 var DEFAULT_BASE_URL = "https://api.ninetwos.com";
 var DEFAULT_CHAT_TIMEOUT = {
   headersTimeoutMs: 6e5,
@@ -1644,7 +1644,7 @@ var DEFAULT_READ_TIMEOUT = {
 function assertNodeRuntime() {
   const isNode = typeof process !== "undefined" && typeof process.versions?.node === "string" && typeof window === "undefined" && typeof document === "undefined";
   if (!isNode) {
-    throw new Error("@ninetwos/sdk is a Node.js-only SDK. Refusing to run in a browser-like runtime so customer API keys are not exposed.");
+    throw new Error("@ninetwos-/sdk is a Node.js-only SDK. Refusing to run in a browser-like runtime so customer API keys are not exposed.");
   }
 }
 function mediaType(contentType) {
@@ -2120,12 +2120,12 @@ var NinetwosClient = class {
   }
 };
 
-// node_modules/@ninetwos/sdk/dist/capabilities.js
+// node_modules/@ninetwos-/sdk/dist/capabilities.js
 function recommendedMaxOutputTokens(model) {
   return model.capabilities.limits.max_output_tokens.recommended;
 }
 
-// node_modules/@ninetwos/cli/dist/errors.js
+// node_modules/@ninetwos-/cli/dist/errors.js
 var EXIT_CODES = {
   OK: 0,
   UNEXPECTED: 1,
@@ -2170,7 +2170,7 @@ function configError(message, details) {
   });
 }
 
-// node_modules/@ninetwos/cli/dist/args.js
+// node_modules/@ninetwos-/cli/dist/args.js
 function stringOption(values, name) {
   const value = values[name];
   if (value === void 0)
@@ -2202,7 +2202,7 @@ function integerOption(values, name, bounds) {
   return value;
 }
 
-// node_modules/@ninetwos/cli/dist/input.js
+// node_modules/@ninetwos-/cli/dist/input.js
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
 var DEFAULT_MAX_FILE_BYTES = 1048576;
@@ -2294,7 +2294,7 @@ function assertTotalInputBudget(totalBytes, maxBytes) {
   }
 }
 
-// node_modules/@ninetwos/cli/dist/config.js
+// node_modules/@ninetwos-/cli/dist/config.js
 function validateBaseUrl(raw) {
   let url;
   try {
@@ -2315,7 +2315,7 @@ function validateBaseUrl(raw) {
   return url.toString().replace(/\/+$/, "");
 }
 
-// node_modules/@ninetwos/cli/dist/content.js
+// node_modules/@ninetwos-/cli/dist/content.js
 function inputLimits(values) {
   return {
     maxFileBytes: integerOption(values, "max-file-bytes", { min: 1, max: HARD_MAX_FILE_BYTES }) ?? DEFAULT_MAX_FILE_BYTES,
@@ -4744,7 +4744,7 @@ async function runCi(inputConfig, deps = {}) {
       pollIntervalMs: 250
     },
     ...deps.fetch ? { fetch: deps.fetch } : {},
-    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos/sdk node/${process.versions.node}`
+    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos-/sdk node/${process.versions.node}`
   });
   const model = await resolveModel(client, config);
   config = { ...config, maxCompletionTokens: model.maxCompletionTokens };
@@ -5329,7 +5329,7 @@ export {
  * 
  * ## NINETWOS packages bundled into the Action
  * 
- * `@ninetwos/sdk@0.1.0-pre.0` and `@ninetwos/cli@0.1.0-pre.0` are MIT licensed
+ * `@ninetwos-/sdk@0.1.0-pre.0` and `@ninetwos-/cli@0.1.0-pre.0` are MIT licensed
  * and are bundled into `dist/action.js`.
  * 
  * ```text

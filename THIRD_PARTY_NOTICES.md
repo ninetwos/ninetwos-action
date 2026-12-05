@@ -44,7 +44,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## NINETWOS packages bundled into the Action
 
-`@ninetwos/sdk@0.1.0-pre.0` and `@ninetwos/cli@0.1.0-pre.0` are MIT licensed
+`@ninetwos-/sdk@0.1.0-pre.0` and `@ninetwos-/cli@0.1.0-pre.0` are MIT licensed
 and are bundled into `dist/action.js`.
 
 ```text

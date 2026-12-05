@@ -1,4 +1,4 @@
-import type { MeteringRecord, ModelPricing, TokenUsage } from '@ninetwos/sdk';
+import type { MeteringRecord, ModelPricing, TokenUsage } from '@ninetwos-/sdk';
 import type {
   BudgetReport,
   CiConfig,

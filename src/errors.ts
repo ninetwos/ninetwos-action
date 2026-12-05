@@ -23,8 +23,8 @@ import {
   StreamInterruptedError,
   TerminalOutcomeError,
   TimeoutError,
-} from '@ninetwos/sdk';
-import { EXIT_CODES } from '@ninetwos/cli';
+} from '@ninetwos-/sdk';
+import { EXIT_CODES } from '@ninetwos-/cli';
 import { ConfigError } from './config.js';
 import { PathBoundError } from './path-safety.js';
 

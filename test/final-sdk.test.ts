@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { canonicalize, NinetwosClient } from '@ninetwos/sdk';
-import { runCli } from '@ninetwos/cli';
+import { canonicalize, NinetwosClient } from '@ninetwos-/sdk';
+import { runCli } from '@ninetwos-/cli';
 import { buildReviewMessages, runCi } from '../src/runner.js';
 import { mapError } from '../src/errors.js';
 import { startMockApi } from './helpers/mock-api.js';

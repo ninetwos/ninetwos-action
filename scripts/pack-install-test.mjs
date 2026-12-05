@@ -13,7 +13,7 @@ import {
   mkdirSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { startMockApi, parseGithubOutput } from '../test-built/helpers/mock-api.mjs';
 
 const root = process.cwd();
@@ -31,8 +31,15 @@ if (!sdkTarball || !cliTarball) {
     'Set NINETWOS_SDK_TARBALL and NINETWOS_CLI_TARBALL, or run npm run setup:local first.',
   );
 }
-for (const tarball of [sdkTarball, cliTarball]) {
+for (const [label, tarball] of [
+  ['sdk', sdkTarball],
+  ['cli', cliTarball],
+]) {
   if (!existsSync(tarball)) throw new Error(`Missing local dependency tarball: ${tarball}`);
+  const filename = basename(tarball);
+  if (!filename.startsWith(`ninetwos--${label}-`) || !filename.endsWith('.tgz')) {
+    throw new Error(`Unexpected ${label} tarball name: ${filename}`);
+  }
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'ninetwos-action-pack-'));
@@ -70,12 +77,34 @@ try {
 
   const installed = join(consumer, 'node_modules/@ninetwos/action');
   const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
+  if (manifest.name !== '@ninetwos/action') throw new Error('Installed action package name changed.');
   if (manifest.version !== '0.1.0-pre.0') throw new Error('Installed action version mismatch.');
-  if (manifest.dependencies['@ninetwos/sdk'] !== '0.1.0-pre.0') {
+  if (manifest.bin?.['ninetwos-ci'] !== './dist/cli.js') {
+    throw new Error('Installed action lost its ninetwos-ci executable.');
+  }
+  if (manifest.dependencies['@ninetwos-/sdk'] !== '0.1.0-pre.0') {
     throw new Error('Installed action lost its intended SDK dependency.');
   }
-  if (manifest.dependencies['@ninetwos/cli'] !== '0.1.0-pre.0') {
+  if (manifest.dependencies['@ninetwos-/cli'] !== '0.1.0-pre.0') {
     throw new Error('Installed action lost its intended CLI dependency.');
+  }
+  const sdkManifest = JSON.parse(
+    readFileSync(join(consumer, 'node_modules/@ninetwos-/sdk/package.json'), 'utf8'),
+  );
+  const cliManifest = JSON.parse(
+    readFileSync(join(consumer, 'node_modules/@ninetwos-/cli/package.json'), 'utf8'),
+  );
+  if (sdkManifest.name !== '@ninetwos-/sdk' || sdkManifest.version !== '0.1.0-pre.0') {
+    throw new Error('Installed SDK package identity mismatch.');
+  }
+  if (cliManifest.name !== '@ninetwos-/cli' || cliManifest.version !== '0.1.0-pre.0') {
+    throw new Error('Installed CLI package identity mismatch.');
+  }
+  if (
+    cliManifest.bin?.ninetwos !== './dist/cli.js' ||
+    cliManifest.bin?.['ninetwos-cli'] !== './dist/cli.js'
+  ) {
+    throw new Error('Installed CLI executable names changed.');
   }
   if (!existsSync(join(installed, 'dist/action.js'))) {
     throw new Error('Installed action is missing dist/action.js.');

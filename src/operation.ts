@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { canonicalize, payloadDigest } from '@ninetwos/sdk';
+import { canonicalize, payloadDigest } from '@ninetwos-/sdk';
 import type { CiConfig, OperationIdentityDocument } from './types.js';
 
 export function sha256(value: string | Buffer): string {

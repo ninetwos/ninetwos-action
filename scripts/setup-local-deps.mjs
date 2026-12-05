@@ -10,8 +10,12 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 
-const SDK_COMMIT = '38fdba8a9b05cb059b7d7e36a4e44c373bdd395c';
-const CLI_COMMIT = 'eb183b72916133d333ead9b96614502f2ce37e4c';
+const SDK_COMMIT = 'd4bdf9ddab6a8d1caaa84241bfab9035fa536655';
+const CLI_COMMIT = '6d994ec60bb2eae5c47818b071073f967e43170d';
+const expectedPackages = {
+  SDK: '@ninetwos-/sdk',
+  CLI: '@ninetwos-/cli',
+};
 const root = process.cwd();
 const depsDir = resolve(root, '.ninetwos-deps');
 mkdirSync(depsDir, { recursive: true });
@@ -34,7 +38,14 @@ function verifyCommit(dir, expected, label) {
 
 function pack(sourceDir, label) {
   const manifest = JSON.parse(readFileSync(resolve(sourceDir, 'package.json'), 'utf8'));
-  const tarball = resolve(depsDir, `${manifest.name.replace('/', '-').replace('@', '')}-${manifest.version}.tgz`);
+  const expectedName = expectedPackages[label];
+  if (manifest.name !== expectedName) {
+    throw new Error(`${label} source package must be named ${expectedName}; found ${manifest.name}.`);
+  }
+  const tarball = resolve(
+    depsDir,
+    `ninetwos--${label.toLowerCase()}-${manifest.version}.tgz`,
+  );
   execFileSync('npm', ['pack', sourceDir, '--pack-destination', depsDir, '--ignore-scripts'], {
     stdio: 'inherit',
   });
@@ -83,9 +94,10 @@ if (!cliTarball) {
 }
 
 const packageJson = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
+const localPackages = new Set(Object.values(expectedPackages));
 const registryDeps = [
   ...Object.entries(packageJson.dependencies)
-    .filter(([name]) => !name.startsWith('@ninetwos/'))
+    .filter(([name]) => !localPackages.has(name))
     .map(([name, version]) => `${name}@${version}`),
   ...Object.entries(packageJson.devDependencies).map(([name, version]) => `${name}@${version}`),
 ];

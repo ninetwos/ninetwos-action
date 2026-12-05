@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path';
 const root = process.cwd();
 const packageJson = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const expected = {
-  '@ninetwos/sdk': '0.1.0-pre.0',
-  '@ninetwos/cli': '0.1.0-pre.0',
+  '@ninetwos-/sdk': '0.1.0-pre.0',
+  '@ninetwos-/cli': '0.1.0-pre.0',
   diff: '8.0.4',
 };
 const allowedLicenses = new Set([
@@ -72,10 +72,10 @@ function verifyPackage(name, requiredVersion, optional = false) {
   }
   checked.push({ name, version: manifest.version, license });
   for (const [child, version] of Object.entries(manifest.dependencies ?? {})) {
-    verifyPackage(child, child.startsWith('@ninetwos/') ? version : undefined);
+    verifyPackage(child, child.startsWith('@ninetwos-/') ? version : undefined);
   }
   for (const [child, version] of Object.entries(manifest.optionalDependencies ?? {})) {
-    verifyPackage(child, child.startsWith('@ninetwos/') ? version : undefined, true);
+    verifyPackage(child, child.startsWith('@ninetwos-/') ? version : undefined, true);
   }
 }
 
@@ -95,16 +95,34 @@ for (const [name, version] of Object.entries(expected)) {
 }
 
 const sdkManifest = JSON.parse(
-  readFileSync(resolve(root, 'node_modules/@ninetwos/sdk/package.json'), 'utf8'),
+  readFileSync(resolve(root, 'node_modules/@ninetwos-/sdk/package.json'), 'utf8'),
 );
+if (sdkManifest.name !== '@ninetwos-/sdk') {
+  fail('The installed SDK package name must be @ninetwos-/sdk.');
+}
 if (Object.keys(sdkManifest.dependencies ?? {}).length !== 0) {
   fail('The SDK must remain dependency-free at runtime.');
 }
 const cliManifest = JSON.parse(
-  readFileSync(resolve(root, 'node_modules/@ninetwos/cli/package.json'), 'utf8'),
+  readFileSync(resolve(root, 'node_modules/@ninetwos-/cli/package.json'), 'utf8'),
 );
-if (cliManifest.dependencies?.['@ninetwos/sdk'] !== expected['@ninetwos/sdk']) {
+if (cliManifest.name !== '@ninetwos-/cli') {
+  fail('The installed CLI package name must be @ninetwos-/cli.');
+}
+if (cliManifest.dependencies?.['@ninetwos-/sdk'] !== expected['@ninetwos-/sdk']) {
   fail('The CLI must declare the intended SDK release dependency.');
+}
+if (
+  cliManifest.bin?.ninetwos !== './dist/cli.js' ||
+  cliManifest.bin?.['ninetwos-cli'] !== './dist/cli.js'
+) {
+  fail('The CLI must preserve the ninetwos and ninetwos-cli executables.');
+}
+if (packageJson.name !== '@ninetwos/action') {
+  fail('The action package name must remain @ninetwos/action.');
+}
+if (packageJson.bin?.['ninetwos-ci'] !== './dist/cli.js') {
+  fail('The action must preserve the ninetwos-ci executable.');
 }
 
 const forbiddenPatterns = [

@@ -42,8 +42,8 @@
     "ci": "npm run typecheck && npm test && npm run build && npm run test:built && npm run verify:deps && npm run pack:test"
   },
   "dependencies": {
-    "@ninetwos/cli": "0.1.0-pre.0",
-    "@ninetwos/sdk": "0.1.0-pre.0",
+    "@ninetwos-/cli": "0.1.0-pre.0",
+    "@ninetwos-/sdk": "0.1.0-pre.0",
     "diff": "8.0.4"
   },
   "devDependencies": {

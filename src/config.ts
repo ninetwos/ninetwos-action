@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { validateBaseUrl } from '@ninetwos/cli';
+import { validateBaseUrl } from '@ninetwos-/cli';
 import type { CiConfig, RawCiConfig, Severity } from './types.js';
 import { isWritePathAllowed, normalizeRelativePath } from './path-safety.js';
 

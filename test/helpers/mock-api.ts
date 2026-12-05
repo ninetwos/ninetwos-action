@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { ChatCompletion, Model } from '@ninetwos/sdk';
+import type { ChatCompletion, Model } from '@ninetwos-/sdk';
 
 export interface RecordedRequest {
   method: string;

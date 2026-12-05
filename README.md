@@ -1,7 +1,7 @@
 # NINETWOS GitHub Action and generic CI
 
 Advisory-by-default security analysis for GitHub Actions and other CI systems,
-built on the unpublished pre-release `@ninetwos/sdk` and `@ninetwos/cli`.
+built on the unpublished pre-release `@ninetwos-/sdk` and `@ninetwos-/cli`.
 
 - **No default model and no hardcoded model token limits.** Callers select the
   model; the output limit comes from the model's dynamic capability projection
@@ -229,9 +229,9 @@ install them without saving machine-specific paths:
 
 ```sh
 git clone https://github.com/ninetwos/ninetwos-node.git
-git -C ninetwos-node checkout 38fdba8a9b05cb059b7d7e36a4e44c373bdd395c
+git -C ninetwos-node checkout d4bdf9ddab6a8d1caaa84241bfab9035fa536655
 git clone https://github.com/ninetwos/ninetwos-cli.git
-git -C ninetwos-cli checkout eb183b72916133d333ead9b96614502f2ce37e4c
+git -C ninetwos-cli checkout 6d994ec60bb2eae5c47818b071073f967e43170d
 
 NINETWOS_SDK_DIR="$PWD/ninetwos-node" \
 NINETWOS_CLI_DIR="$PWD/ninetwos-cli" \
@@ -253,15 +253,17 @@ qualified SDK runtime pin. `setup:local` verifies both commits before building.
 `setup:local` copies sources to temporary build directories when a `dist/`
 artifact is not present. It never modifies the source checkouts, never
 publishes, and never writes local tarball paths into `package.json`.
-`package.json` retains the intended release dependency versions.
+`package.json` retains the intended release dependency versions. The locally
+built tarballs are named `ninetwos--sdk-0.1.0-pre.0.tgz` and
+`ninetwos--cli-0.1.0-pre.0.tgz`.
 
 ### Dependency and license choices
 
 This package is MIT licensed. Runtime dependencies are intentionally limited
 to:
 
-- `@ninetwos/sdk@0.1.0-pre.0` (MIT; zero runtime dependencies);
-- `@ninetwos/cli@0.1.0-pre.0` (MIT; optional OS keychain integration);
+- `@ninetwos-/sdk@0.1.0-pre.0` (MIT; zero runtime dependencies);
+- `@ninetwos-/cli@0.1.0-pre.0` (MIT; optional OS keychain integration);
 - `diff@8.0.4` (BSD-3-Clause) for local unified patch generation.
 
 TypeScript, `tsx`, `esbuild`, and `ajv` are development-only. The optional

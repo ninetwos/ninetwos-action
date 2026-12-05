@@ -4,14 +4,16 @@
 
 | Component | Repository | Commit | Package |
 | --- | --- | --- | --- |
-| SDK | `ninetwos/ninetwos-node` | `38fdba8a9b05cb059b7d7e36a4e44c373bdd395c` | `@ninetwos/sdk@0.1.0-pre.0` |
-| CLI | `ninetwos/ninetwos-cli` | `eb183b72916133d333ead9b96614502f2ce37e4c` | `@ninetwos/cli@0.1.0-pre.0` |
+| SDK | `ninetwos/ninetwos-node` | `d4bdf9ddab6a8d1caaa84241bfab9035fa536655` | `@ninetwos-/sdk@0.1.0-pre.0` |
+| CLI | `ninetwos/ninetwos-cli` | `6d994ec60bb2eae5c47818b071073f967e43170d` | `@ninetwos-/cli@0.1.0-pre.0` |
 
 Both packages are unpublished. The action's `package.json` declares the
 intended release versions, while `scripts/setup-local-deps.mjs` installs
 locally built tarballs with `--no-save`. The script verifies the source
 commits, copies sources before building if `dist/` is absent, and never writes
-machine-specific paths or publishes anything.
+machine-specific paths or publishes anything. Local tarball names use the
+`ninetwos--` prefix required by the `@ninetwos-` scope: `ninetwos--sdk-*.tgz`
+and `ninetwos--cli-*.tgz`.
 
 The CLI commit contains the final Windows-safe npm launcher, CI updates, and
 adoption of the qualified SDK's strict-validation/JSON-completed-replay
@@ -21,7 +23,7 @@ pin (`860541c`); the SDK runtime source is unchanged between those commits.
 
 ## What the action uses
 
-From `@ninetwos/sdk`:
+From `@ninetwos-/sdk`:
 
 - `NinetwosClient` with native-fetch transport, explicit timeouts, safe
   retries, and automatic same-key recovery;
@@ -36,7 +38,7 @@ From `@ninetwos/sdk`:
 - `usage.list()` for best-effort metering reconciliation;
 - coded SDK error classes and retry classes for exit/error mapping.
 
-From `@ninetwos/cli`:
+From `@ninetwos-/cli`:
 
 - `collectExplicitContent()` for bounded, explicit-only file input with UTF-8
   validation and no directory/glob/stdin discovery;

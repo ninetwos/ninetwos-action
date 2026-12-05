@@ -11,8 +11,8 @@ import {
   type MeteringRecord,
   type ModelPricing,
   type PendingOperation,
-} from '@ninetwos/sdk';
-import { collectExplicitContent } from '@ninetwos/cli';
+} from '@ninetwos-/sdk';
+import { collectExplicitContent } from '@ninetwos-/cli';
 import {
   analysisConfigDigest,
   contentDigestFor,
@@ -704,7 +704,7 @@ export async function runCi(
       pollIntervalMs: 250,
     },
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
-    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos/sdk node/${process.versions.node}`,
+    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos-/sdk node/${process.versions.node}`,
   });
 
   const model = await resolveModel(client, config);

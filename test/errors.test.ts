@@ -5,7 +5,7 @@ import {
   NinetwosClient,
   RequestInProgressError,
   ReconciliationRequiredError,
-} from '@ninetwos/sdk';
+} from '@ninetwos-/sdk';
 import { mapError } from '../src/errors.js';
 import { normalizeConfig, ConfigError } from '../src/config.js';
 import { makeWorkspace, cleanup, SAMPLE_FILE, testConfig } from './helpers/workspace.js';
