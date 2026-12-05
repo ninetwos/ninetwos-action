@@ -1,19 +1,19 @@
-name: 'NINETWOS Security Analysis'
+name: 'NineTwo''s Security Analysis'
 description: 'Advisory-by-default security analysis with deterministic idempotency, structured findings, SARIF, and opt-in path-bounded fixes.'
-author: 'NINETWO''s'
+author: 'NineTwo''s'
 branding:
   icon: 'shield'
   color: 'blue'
 inputs:
   api-key:
-    description: 'NINETWOS API key. Prefer the NINETWOS_API_KEY environment variable. Never available to untrusted analysis unless explicitly allowed.'
+    description: 'NineTwo''s API key. Prefer the NINETWOS_API_KEY environment variable. Never available to untrusted analysis unless explicitly allowed.'
     required: false
   api-key-env:
     description: 'Environment variable containing the API key.'
     required: false
     default: 'NINETWOS_API_KEY'
   model:
-    description: 'Caller-selected NINETWOS model id. No default model is supplied.'
+    description: 'Caller-selected NineTwo''s model id. No default model is supplied.'
     required: true
   paths:
     description: 'Newline-delimited explicit workspace-relative files to review. Directories, globs, and implicit discovery are not supported.'
@@ -98,7 +98,7 @@ inputs:
     required: false
     default: 'false'
   base-url:
-    description: 'NINETWOS API origin. HTTPS is required except loopback.'
+    description: 'NineTwo''s API origin. HTTPS is required except loopback.'
     required: false
   github-token:
     description: 'GitHub token for write-mode=pr only. Requires contents:write and pull-requests:write.'

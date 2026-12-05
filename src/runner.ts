@@ -114,7 +114,7 @@ function skippedResult(
   const budget = emptyBudget(config, undefined, 0);
   const document: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0-pre.0' },
+    tool: { name: 'ninetwos-action', version: '0.1.0' },
     status: 'skipped',
     advisory: config.gate === 'advisory',
     summary,
@@ -132,7 +132,7 @@ function skippedResult(
     document,
     outputFiles: {},
     annotations: [],
-    summaryMarkdown: `## NINETWOS advisory analysis\n\nSkipped: ${summary}\n`,
+    summaryMarkdown: `## NineTwo's advisory analysis\n\nSkipped: ${summary}\n`,
   };
 }
 
@@ -262,7 +262,7 @@ function findingAnnotations(findings: readonly Finding[], gate: GateReport): Run
       message: truncate(`${finding.title}: ${finding.message}`, 1_000),
       ...(finding.file ? { file: finding.file } : {}),
       ...(finding.start_line !== undefined ? { line: finding.start_line } : {}),
-      title: `NINETWOS ${finding.severity}${finding.qualified ? '' : ' (unqualified)'}`,
+      title: `NineTwo's ${finding.severity}${finding.qualified ? '' : ' (unqualified)'}`,
     });
   }
   return annotations;
@@ -270,7 +270,7 @@ function findingAnnotations(findings: readonly Finding[], gate: GateReport): Run
 
 function summaryMarkdown(document: FindingsDocument): string {
   const lines = [
-    '## NINETWOS security analysis',
+    '## NineTwo\'s security analysis',
     '',
     document.status === 'skipped'
       ? `**Skipped:** ${document.summary}`
@@ -582,7 +582,7 @@ function skipWithOperation(
 ): RunResult {
   const document: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0-pre.0' },
+    tool: { name: 'ninetwos-action', version: '0.1.0' },
     status: 'skipped',
     advisory: config.gate === 'advisory',
     summary,
@@ -704,7 +704,7 @@ export async function runCi(
       pollIntervalMs: 250,
     },
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
-    userAgent: `ninetwos-action/0.1.0-pre.0 @ninetwos-/sdk node/${process.versions.node}`,
+    userAgent: `ninetwos-action/0.1.0 @ninetwos-/sdk node/${process.versions.node}`,
   });
 
   const model = await resolveModel(client, config);
@@ -902,10 +902,10 @@ export async function runCi(
               mode: fileMode(config.workspace, path),
             }),
           );
-          const safeTitle = `NINETWOS: ${findings.length} advisory fix suggestion(s)`;
+          const safeTitle = `NineTwo's: ${findings.length} advisory fix suggestion(s)`;
           const body = redactText(
             [
-              '## NINETWOS advisory code suggestions',
+              '## NineTwo\'s advisory code suggestions',
               '',
               'This draft pull request was created because `write-mode=pr` was explicitly configured.',
               'It was **not** auto-merged. Review every change before merging.',
@@ -954,7 +954,7 @@ export async function runCi(
       : undefined;
   const rawDocument: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0-pre.0' },
+    tool: { name: 'ninetwos-action', version: '0.1.0' },
     status: 'completed',
     advisory: config.gate === 'advisory',
     summary: safeSummary,
@@ -1001,7 +1001,7 @@ export function buildErrorDocument(
   const failure = error instanceof RunFailure ? error : undefined;
   return {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0-pre.0' },
+    tool: { name: 'ninetwos-action', version: '0.1.0' },
     status: 'error',
     error: redactValue(
       {

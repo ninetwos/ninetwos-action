@@ -10,8 +10,8 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 
-const SDK_COMMIT = 'd4bdf9ddab6a8d1caaa84241bfab9035fa536655';
-const CLI_COMMIT = '6d994ec60bb2eae5c47818b071073f967e43170d';
+const SDK_COMMIT = '8d8b479111dfb8dca7d8a826f85305c63dfd3279';
+const CLI_COMMIT = 'a8ccb0fb71b7d4931d50a647ff2aa689efa1a3b1';
 const expectedPackages = {
   SDK: '@ninetwos-/sdk',
   CLI: '@ninetwos-/cli',

@@ -114,12 +114,12 @@ test('bundled action runs standalone without node_modules and writes GitHub outp
   assert.ok(output['operation-id']);
   assert.ok(output['idempotency-key']);
   assert.ok(output['sarif-file'] && existsSync(output['sarif-file']));
-  assert.match(readFileSync(summaryFile, 'utf8'), /NINETWOS/);
+  assert.match(readFileSync(summaryFile, 'utf8'), /NineTwo's/);
 });
 
 test('bundled action ships third-party license notices', () => {
   assert.ok(existsSync('dist/THIRD_PARTY_NOTICES.md'));
   const bundle = readFileSync('dist/action.js', 'utf8');
-  assert.match(bundle, /NINETWOS-ACTION-THIRD-PARTY-NOTICES/);
+  assert.match(bundle, /NineTwo's-ACTION-THIRD-PARTY-NOTICES/);
   assert.match(bundle, /BSD 3-Clause License/);
 });

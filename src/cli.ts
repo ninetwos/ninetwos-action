@@ -11,7 +11,7 @@ import { buildErrorDocument, errorExitCode, runCi } from './runner.js';
 import { redactText, redactValue } from './redact.js';
 import type { RawCiConfig } from './types.js';
 
-const HELP = `ninetwos-ci - advisory NINETWOS security analysis for generic CI
+const HELP = `ninetwos-ci - advisory NineTwo's security analysis for generic CI
 
 Usage:
   ninetwos-ci --model MODEL_ID --run-id STABLE_RUN_ID --file path [--file path ...]
@@ -42,7 +42,7 @@ Common options:
   --allow-untrusted-secrets
   --allow-untrusted-gate
   --api-key-env NAME         Default: NINETWOS_API_KEY
-  --base-url URL             NINETWOS API origin
+  --base-url URL             NineTwo's API origin
   --github-token-env NAME    Default: GITHUB_TOKEN
   --github-api-url URL       Default: GITHUB_API_URL/https://api.github.com
   --github-base-branch NAME  Base branch for --write-mode pr
@@ -322,7 +322,7 @@ export async function runGenericCli(
     return 0;
   }
   if (values.version === true) {
-    process.stdout.write('0.1.0-pre.0\n');
+    process.stdout.write('0.1.0\n');
     return 0;
   }
   const outputMode =

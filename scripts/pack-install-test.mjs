@@ -78,14 +78,14 @@ try {
   const installed = join(consumer, 'node_modules/@ninetwos/action');
   const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
   if (manifest.name !== '@ninetwos/action') throw new Error('Installed action package name changed.');
-  if (manifest.version !== '0.1.0-pre.0') throw new Error('Installed action version mismatch.');
+  if (manifest.version !== '0.1.0') throw new Error('Installed action version mismatch.');
   if (manifest.bin?.['ninetwos-ci'] !== './dist/cli.js') {
     throw new Error('Installed action lost its ninetwos-ci executable.');
   }
-  if (manifest.dependencies['@ninetwos-/sdk'] !== '0.1.0-pre.0') {
+  if (manifest.dependencies['@ninetwos-/sdk'] !== '0.1.0') {
     throw new Error('Installed action lost its intended SDK dependency.');
   }
-  if (manifest.dependencies['@ninetwos-/cli'] !== '0.1.0-pre.0') {
+  if (manifest.dependencies['@ninetwos-/cli'] !== '0.1.0') {
     throw new Error('Installed action lost its intended CLI dependency.');
   }
   const sdkManifest = JSON.parse(
@@ -94,10 +94,10 @@ try {
   const cliManifest = JSON.parse(
     readFileSync(join(consumer, 'node_modules/@ninetwos-/cli/package.json'), 'utf8'),
   );
-  if (sdkManifest.name !== '@ninetwos-/sdk' || sdkManifest.version !== '0.1.0-pre.0') {
+  if (sdkManifest.name !== '@ninetwos-/sdk' || sdkManifest.version !== '0.1.0') {
     throw new Error('Installed SDK package identity mismatch.');
   }
-  if (cliManifest.name !== '@ninetwos-/cli' || cliManifest.version !== '0.1.0-pre.0') {
+  if (cliManifest.name !== '@ninetwos-/cli' || cliManifest.version !== '0.1.0') {
     throw new Error('Installed CLI package identity mismatch.');
   }
   if (

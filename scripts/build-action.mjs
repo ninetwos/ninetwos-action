@@ -27,6 +27,6 @@ try {
 copyFileSync('THIRD_PARTY_NOTICES.md', 'dist/THIRD_PARTY_NOTICES.md');
 const notice = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8').trimEnd();
 if (notice.includes('*/')) throw new Error('Third-party notice contains a comment terminator.');
-const comment = `\n/*! NINETWOS-ACTION-THIRD-PARTY-NOTICES\n${notice.split('\n').map((line) => ` * ${line}`).join('\n')}\n */\n`;
+const comment = `\n/*! NineTwo's-ACTION-THIRD-PARTY-NOTICES\n${notice.split('\n').map((line) => ` * ${line}`).join('\n')}\n */\n`;
 appendFileSync('dist/action.js', comment, 'utf8');
 console.log('Embedded third-party notices in dist/action.js');

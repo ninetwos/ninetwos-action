@@ -1,5 +1,5 @@
 export const ACTION_NAME = 'ninetwos-action';
-export const ACTION_VERSION = '0.1.0-pre.0';
+export const ACTION_VERSION = '0.1.0';
 export const FINDINGS_SCHEMA_VERSION = '1.0';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
