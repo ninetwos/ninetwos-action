@@ -1,6 +1,6 @@
 {
   "name": "@ninetwos/action",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Advisory-by-default NineTwo's security analysis for GitHub Actions and generic CI",
   "license": "MIT",
   "type": "module",
@@ -32,6 +32,7 @@
   },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prebuild": "node scripts/prepare-brand.mjs",
     "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/build-action.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/*.test.ts",

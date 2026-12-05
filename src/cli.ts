@@ -9,6 +9,7 @@ import {
 } from './config.js';
 import { buildErrorDocument, errorExitCode, runCi } from './runner.js';
 import { redactText, redactValue } from './redact.js';
+import { ACTION_VERSION } from './types.js';
 import type { RawCiConfig } from './types.js';
 
 const HELP = `ninetwos-ci - advisory NineTwo's security analysis for generic CI
@@ -322,7 +323,7 @@ export async function runGenericCli(
     return 0;
   }
   if (values.version === true) {
-    process.stdout.write('0.1.0\n');
+    process.stdout.write(`${ACTION_VERSION}\n`);
     return 0;
   }
   const outputMode =

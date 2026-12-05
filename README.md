@@ -25,7 +25,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v4
-  - uses: ninetwos/ninetwos-action@v0.1.0
+  - uses: ninetwos/ninetwos-action@v0.1.1
     with:
       model: zuv-0.5 # caller-selected model
       paths: |

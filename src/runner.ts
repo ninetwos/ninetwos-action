@@ -48,6 +48,7 @@ import {
 } from './path-safety.js';
 import { redactText, redactValue, truncate } from './redact.js';
 import { toSarif } from './sarif.js';
+import { ACTION_NAME, ACTION_VERSION } from './types.js';
 import type {
   AuthorizedFile,
   ChangeReport,
@@ -114,7 +115,7 @@ function skippedResult(
   const budget = emptyBudget(config, undefined, 0);
   const document: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0' },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: 'skipped',
     advisory: config.gate === 'advisory',
     summary,
@@ -582,7 +583,7 @@ function skipWithOperation(
 ): RunResult {
   const document: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0' },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: 'skipped',
     advisory: config.gate === 'advisory',
     summary,
@@ -704,7 +705,7 @@ export async function runCi(
       pollIntervalMs: 250,
     },
     ...(deps.fetch ? { fetch: deps.fetch } : {}),
-    userAgent: `ninetwos-action/0.1.0 @ninetwos-/sdk node/${process.versions.node}`,
+    userAgent: `ninetwos-action/${ACTION_VERSION} @ninetwos-/sdk node/${process.versions.node}`,
   });
 
   const model = await resolveModel(client, config);
@@ -954,7 +955,7 @@ export async function runCi(
       : undefined;
   const rawDocument: FindingsDocument = {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0' },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: 'completed',
     advisory: config.gate === 'advisory',
     summary: safeSummary,
@@ -1001,7 +1002,7 @@ export function buildErrorDocument(
   const failure = error instanceof RunFailure ? error : undefined;
   return {
     schema_version: '1.0',
-    tool: { name: 'ninetwos-action', version: '0.1.0' },
+    tool: { name: ACTION_NAME, version: ACTION_VERSION },
     status: 'error',
     error: redactValue(
       {
