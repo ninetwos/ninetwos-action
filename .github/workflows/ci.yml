@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+      - 'de-**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ninetwos/ninetwos-node
+          ref: 38fdba8a9b05cb059b7d7e36a4e44c373bdd395c
+          path: .deps/sdk
+          token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: ninetwos/ninetwos-cli
+          ref: eb183b72916133d333ead9b96614502f2ce37e4c
+          path: .deps/cli
+          token: ${{ secrets.NINETWOS_DEPS_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install qualified local SDK/CLI tarballs
+        env:
+          NINETWOS_SDK_DIR: ${{ github.workspace }}/.deps/sdk
+          NINETWOS_CLI_DIR: ${{ github.workspace }}/.deps/cli
+        run: npm run setup:local
+      - name: Typecheck, test, build, verify and clean-install
+        run: npm run ci

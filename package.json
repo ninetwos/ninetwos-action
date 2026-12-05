@@ -1,0 +1,56 @@
+{
+  "name": "@ninetwos/action",
+  "version": "0.1.0-pre.0",
+  "description": "Advisory-by-default NINETWOS security analysis for GitHub Actions and generic CI",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ninetwos-ci": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "action.yml",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node scripts/build-action.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:built": "node --test test-built/*.test.mjs",
+    "setup:local": "node scripts/setup-local-deps.mjs",
+    "verify:deps": "node scripts/verify-dependencies.mjs",
+    "pack:test": "node scripts/pack-install-test.mjs",
+    "ci": "npm run typecheck && npm test && npm run build && npm run test:built && npm run verify:deps && npm run pack:test"
+  },
+  "dependencies": {
+    "@ninetwos/cli": "0.1.0-pre.0",
+    "@ninetwos/sdk": "0.1.0-pre.0",
+    "diff": "8.0.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "ajv": "6.12.6",
+    "esbuild": "0.25.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,190 @@
+name: 'NINETWOS Security Analysis'
+description: 'Advisory-by-default security analysis with deterministic idempotency, structured findings, SARIF, and opt-in path-bounded fixes.'
+author: 'NINETWO''s'
+branding:
+  icon: 'shield'
+  color: 'blue'
+inputs:
+  api-key:
+    description: 'NINETWOS API key. Prefer the NINETWOS_API_KEY environment variable. Never available to untrusted analysis unless explicitly allowed.'
+    required: false
+  api-key-env:
+    description: 'Environment variable containing the API key.'
+    required: false
+    default: 'NINETWOS_API_KEY'
+  model:
+    description: 'Caller-selected NINETWOS model id. No default model is supplied.'
+    required: true
+  paths:
+    description: 'Newline-delimited explicit workspace-relative files to review. Directories, globs, and implicit discovery are not supported.'
+    required: false
+    default: ''
+  repository:
+    description: 'Repository identity for operation derivation (owner/name).'
+    required: false
+  workflow:
+    description: 'Stable workflow identity for operation derivation.'
+    required: false
+  run-id:
+    description: 'Stable run identity. Reruns must reuse this value.'
+    required: false
+  run-attempt:
+    description: 'Informational run attempt; deliberately excluded from operation identity.'
+    required: false
+  job:
+    description: 'Stable job identity. Add a matrix suffix explicitly when matrix legs need separate operations.'
+    required: false
+  nonce:
+    description: 'Explicit nonce to request a new logical operation for identical content/configuration.'
+    required: false
+  output-dir:
+    description: 'Workspace-relative directory for findings, SARIF, patches, and operation state.'
+    required: false
+    default: '.ninetwos'
+  max-file-bytes:
+    description: 'Maximum bytes per explicit input file.'
+    required: false
+  max-total-bytes:
+    description: 'Maximum combined bytes for all explicit inputs.'
+    required: false
+  max-completion-tokens:
+    description: 'Explicit output token limit. When omitted, the model''s dynamic recommended capability is used.'
+    required: false
+  temperature:
+    description: 'Optional sampling temperature (0..2).'
+    required: false
+  top-p:
+    description: 'Optional nucleus sampling value (0..1].'
+    required: false
+  stop:
+    description: 'Optional newline-delimited stop sequences.'
+    required: false
+  reasoning-effort:
+    description: 'Optional reasoning effort advertised by the model (low or xhigh).'
+    required: false
+  suggestions:
+    description: 'Explicitly allow model-suggested code fixes in structured output. Does not write files.'
+    required: false
+    default: 'false'
+  write-mode:
+    description: 'none (default), patch (write a .patch), apply (modify bounded files), or pr (open a draft PR). Never auto-merges.'
+    required: false
+    default: 'none'
+  write-paths:
+    description: 'Newline-delimited workspace-relative files/directories that write/PR mode may touch. Required for write-mode.'
+    required: false
+  gate:
+    description: 'advisory (default) or enforce. enforce also requires fail-on.'
+    required: false
+    default: 'advisory'
+  fail-on:
+    description: 'Minimum qualified severity for an explicitly enforced gate: critical, high, medium, low, info, or none.'
+    required: false
+    default: 'none'
+  gate-min-confidence:
+    description: 'Minimum model-reported confidence for a qualified blocking finding.'
+    required: false
+    default: 'high'
+  allow-untrusted-analysis:
+    description: 'Explicitly allow analysis of untrusted pull_request/fork/Dependabot content.'
+    required: false
+    default: 'false'
+  allow-untrusted-secrets:
+    description: 'Separate opt-in before an API credential is read for untrusted analysis.'
+    required: false
+    default: 'false'
+  allow-untrusted-gate:
+    description: 'Explicitly permit a qualified gate to block an untrusted context. Never implied.'
+    required: false
+    default: 'false'
+  base-url:
+    description: 'NINETWOS API origin. HTTPS is required except loopback.'
+    required: false
+  github-token:
+    description: 'GitHub token for write-mode=pr only. Requires contents:write and pull-requests:write.'
+    required: false
+  github-token-env:
+    description: 'Environment variable containing the GitHub token.'
+    required: false
+    default: 'GITHUB_TOKEN'
+  github-api-url:
+    description: 'GitHub API origin (defaults to GITHUB_API_URL or https://api.github.com).'
+    required: false
+  github-base-branch:
+    description: 'Base branch for write-mode=pr.'
+    required: false
+  estimated-input-tokens:
+    description: 'Optional caller-supplied input token estimate used only for the client-side cost estimate.'
+    required: false
+  client-max-estimated-cost:
+    description: 'Optional client-side pre-dispatch estimate guard. Not an authoritative spending limit.'
+    required: false
+  allow-unknown-cost:
+    description: 'Allow dispatch when a configured client estimate guard cannot be priced.'
+    required: false
+    default: 'false'
+  reconcile-usage:
+    description: 'Best-effort lookup of the server metering record for actual settled consumption.'
+    required: false
+    default: 'true'
+  usage-from:
+    description: 'Optional inclusive UTC start date for authoritative account/project usage summary (not workflow-specific).'
+    required: false
+  usage-to:
+    description: 'Optional inclusive UTC end date for authoritative account/project usage summary.'
+    required: false
+  operation-file:
+    description: 'Optional workspace-relative path for durable SDK PendingOperation state.'
+    required: false
+  spend-ledger:
+    description: 'Optional workspace-relative client-observed workflow spend ledger path.'
+    required: false
+  request-timeout-ms:
+    description: 'Chat request timeout in milliseconds.'
+    required: false
+  recovery-timeout-ms:
+    description: 'Same-key recovery deadline in milliseconds.'
+    required: false
+  max-retries:
+    description: 'SDK retries for safe pre-dispatch/429 failures only.'
+    required: false
+outputs:
+  status:
+    description: 'completed, skipped, or error.'
+  findings-json:
+    description: 'Structured findings document.'
+  findings-file:
+    description: 'Path to the structured findings JSON file.'
+  sarif-file:
+    description: 'Path to the SARIF 2.1.0 file.'
+  patch-file:
+    description: 'Path to the generated patch when write-mode=patch.'
+  pull-request-url:
+    description: 'Draft pull request URL when write-mode=pr created or reused one.'
+  applied-files:
+    description: 'Files modified by write-mode=apply.'
+  operation-id:
+    description: 'Deterministic logical operation id.'
+  idempotency-key:
+    description: 'Deterministic SDK idempotency key.'
+  request-id:
+    description: 'Server execution/request id when known.'
+  estimated-max-cost:
+    description: 'Client-side estimated maximum before dispatch; not authoritative.'
+  server-reservation:
+    description: 'Server-authorized reservation status (the SDK does not expose an amount).'
+  actual-settled-consumption:
+    description: 'Actual settled consumption when a metering record was observed.'
+  workflow-spend:
+    description: 'Client-observed aggregate workflow ledger; not authoritative.'
+  gate-decision:
+    description: 'pass, advisory, block, or skipped.'
+  recovery-file:
+    description: 'Durable SDK recovery state path after an unresolved failure.'
+  error-json:
+    description: 'Structured error document on failure.'
+  exit-code:
+    description: 'Process exit code.'
+runs:
+  using: 'node24'
+  main: 'dist/action.js'
