@@ -105,6 +105,16 @@ test('estimated maximum cost is explicitly non-authoritative and exact decimal a
   }
 });
 
+test('documented dollar-prefixed pricing strings are accepted exactly', () => {
+  const dollarPricing = {
+    currency: 'USD',
+    input_per_million_tokens: '$1.25',
+    output_per_million_tokens: '$2.85',
+  };
+  assert.equal(sumCost(dollarPricing, 1_000, 100), '0.001535');
+  assert.equal(compareDecimal('$1.25', '1.25'), 0);
+});
+
 test('untrusted PR/fork/Dependabot detection works without treating ordinary pushes as untrusted', () => {
   const forkEvent = {
     pull_request: {

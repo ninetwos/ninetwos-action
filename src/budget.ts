@@ -18,7 +18,11 @@ function pow10(exp: number): bigint {
 }
 
 export function parseDecimal(value: string): Decimal {
-  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(value.trim());
+  // DE-00A pricing examples use exact decimal strings with a leading dollar
+  // sign (for example `$1.25`). Accept that documented presentation while
+  // keeping arithmetic strictly decimal.
+  const normalized = value.trim().replace(/^\$(?=\d|\.\d)/, '');
+  const match = /^(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(normalized);
   if (!match) throw new Error(`Invalid decimal amount: ${value}`);
   const whole = match[1] ?? '0';
   const fraction = match[2] ?? match[3] ?? '';
