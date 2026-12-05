@@ -48,7 +48,7 @@
     "diff": "8.0.4"
   },
   "devDependencies": {
-    "@types/node": "22.19.1",
+    "@types/node": "26.6.11",
     "ajv": "6.12.6",
     "esbuild": "0.25.0",
     "tsx": "4.23.15",
