@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'de-**'
+  pull_request:
   workflow_dispatch:
 
 permissions:
