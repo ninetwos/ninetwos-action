@@ -15,13 +15,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: ninetwos/ninetwos-node
           ref: v0.1.0
           path: .deps/sdk
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ninetwos/ninetwos-cli
           ref: v0.1.0
