@@ -4,8 +4,8 @@
 
 | Component | Repository | Commit | Package |
 | --- | --- | --- | --- |
-| SDK | `ninetwos/ninetwos-node` | `5fb356648149743d3129c6ff1de8bed6a56a0552` | `@ninetwos-/sdk@0.1.0` |
-| CLI | `ninetwos/ninetwos-cli` | `50abe7d8430bb6bfdcd2f57a72164c3d1316db0e` | `@ninetwos-/cli@0.1.0` |
+| SDK | `ninetwos/ninetwos-node` | `4ef283a777e5f6ebf362f116814cb92ca6a6e1b6` | `@ninetwos-/sdk@0.1.0` |
+| CLI | `ninetwos/ninetwos-cli` | `4927719202c15b1779121ab1f630e3b52746b268` | `@ninetwos-/cli@0.1.0` |
 
 Both packages are published on npm. The action's `package.json` declares the
 intended release versions, while `scripts/setup-local-deps.mjs` installs
