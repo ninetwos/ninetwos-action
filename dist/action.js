@@ -575,14 +575,141 @@ function validateMessages(value) {
       return invalid("invalid_messages", `Message ${index} must be an object.`);
     }
     const message = entry;
-    if (typeof message.role !== "string" || !["system", "user", "assistant"].includes(message.role)) {
-      return invalid("invalid_message_role", `Message ${index}: role must be system, user or assistant.`);
+    if (typeof message.role !== "string" || !["system", "user", "assistant", "tool"].includes(message.role)) {
+      return invalid("invalid_message_role", `Message ${index}: role must be system, user, assistant or tool.`);
     }
-    if (typeof message.content !== "string" || message.content.length > 32768) {
-      return invalid("invalid_message_content", `Message ${index}: content must be a string of at most 32768 characters.`);
+    let content = null;
+    if (typeof message.content === "string") {
+      if (message.content.length > 32768) {
+        return invalid("invalid_message_content", `Message ${index}: content must be at most 32768 characters.`);
+      }
+      content = message.content;
+    } else if (Array.isArray(message.content)) {
+      let textLength = 0;
+      for (const raw of message.content) {
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          return invalid("invalid_message_content", `Message ${index}: invalid content part.`);
+        }
+        const part = raw;
+        if (part.type === "text" && typeof part.text === "string") {
+          textLength += part.text.length;
+        } else if (part.type === "image_url" && typeof part.image_url === "object" && part.image_url !== null && !Array.isArray(part.image_url) && typeof part.image_url.url === "string") {
+          const url = part.image_url.url;
+          if (url.length > 32768) {
+            return invalid("invalid_message_content", `Message ${index}: invalid image content.`);
+          }
+        } else {
+          return invalid("invalid_message_content", `Message ${index}: unsupported content part.`);
+        }
+      }
+      if (textLength > 32768) {
+        return invalid("invalid_message_content", `Message ${index}: content must be at most 32768 characters.`);
+      }
+      content = message.content;
+    } else if (message.content !== null && message.content !== void 0) {
+      return invalid("invalid_message_content", `Message ${index}: content must be a string, content parts, or null.`);
     }
-    return { role: message.role, content: message.content };
+    const result = {
+      role: message.role,
+      content
+    };
+    if (message.tool_calls !== void 0) {
+      if (!Array.isArray(message.tool_calls) || message.tool_calls.length > 64) {
+        return invalid("invalid_tool_calls", `Message ${index}: tool_calls must be a bounded array.`);
+      }
+      result.tool_calls = message.tool_calls.map((raw, toolIndex) => {
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          return invalid("invalid_tool_calls", `Message ${index} tool call ${toolIndex} is invalid.`);
+        }
+        const call = raw;
+        const fn = call.function;
+        if (typeof call.id !== "string" || call.type !== "function" || !fn || typeof fn.name !== "string" || typeof fn.arguments !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(fn.name)) {
+          return invalid("invalid_tool_calls", `Message ${index} tool call ${toolIndex} is invalid.`);
+        }
+        const normalized = {
+          id: call.id,
+          type: "function",
+          function: { name: fn.name, arguments: fn.arguments }
+        };
+        return normalized;
+      });
+    }
+    if (message.tool_call_id !== void 0) {
+      if (typeof message.tool_call_id !== "string" || !message.tool_call_id) {
+        return invalid("invalid_tool_calls", `Message ${index}: tool_call_id is invalid.`);
+      }
+      result.tool_call_id = message.tool_call_id;
+    }
+    if (message.role === "tool" && !result.tool_call_id) {
+      return invalid("invalid_tool_calls", `Message ${index}: tool messages require tool_call_id.`);
+    }
+    if (message.name !== void 0) {
+      if (typeof message.name !== "string" || !message.name) {
+        return invalid("invalid_messages", `Message ${index}: name is invalid.`);
+      }
+      result.name = message.name;
+    }
+    return result;
   });
+}
+function normalizeTools(value) {
+  if (value === void 0)
+    return void 0;
+  if (!Array.isArray(value) || value.length > 64) {
+    return invalid("invalid_tools", "tools must be a bounded array of function tools.");
+  }
+  return value.map((raw, index) => {
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return invalid("invalid_tools", `Tool ${index} is invalid.`);
+    }
+    const tool = raw;
+    const fn = tool.function;
+    if (tool.type !== "function" || !fn || typeof fn.name !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(fn.name) || fn.parameters !== void 0 && (typeof fn.parameters !== "object" || fn.parameters === null || Array.isArray(fn.parameters))) {
+      return invalid("invalid_tools", `Tool ${index} is invalid.`);
+    }
+    return {
+      type: "function",
+      function: {
+        name: fn.name,
+        ...typeof fn.description === "string" ? { description: fn.description } : {},
+        ...fn.parameters !== void 0 ? { parameters: fn.parameters } : {},
+        ...typeof fn.strict === "boolean" ? { strict: fn.strict } : {}
+      }
+    };
+  });
+}
+function normalizeToolChoice(value) {
+  if (value === void 0)
+    return void 0;
+  if (value === "none" || value === "auto" || value === "required")
+    return value;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return invalid("invalid_tool_choice", "tool_choice is invalid.");
+  }
+  const choice = value;
+  const fn = choice.function;
+  if (choice.type !== "function" || !fn || typeof fn.name !== "string") {
+    return invalid("invalid_tool_choice", "tool_choice is invalid.");
+  }
+  return { type: "function", function: { name: fn.name } };
+}
+function normalizeResponseFormat(value) {
+  if (value === void 0)
+    return void 0;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return invalid("invalid_response_format", "response_format must be an object.");
+  }
+  const format = value;
+  if (format.type === "text" || format.type === "json_object") {
+    return { type: format.type };
+  }
+  if (format.type === "json_schema" && typeof format.json_schema === "object" && format.json_schema !== null && !Array.isArray(format.json_schema)) {
+    return {
+      type: "json_schema",
+      json_schema: format.json_schema
+    };
+  }
+  return invalid("invalid_response_format", "response_format is invalid.");
 }
 function canonicalChatRequest(input) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -622,6 +749,13 @@ function canonicalChatRequest(input) {
     return invalid("invalid_reasoning_effort", 'reasoning_effort must be a valid model-defined reasoning identifier; "default" is a UI-only selection.');
   }
   const streamOptions = normalizeStreamOptions(candidate.stream_options);
+  const tools = normalizeTools(candidate.tools);
+  const toolChoice = normalizeToolChoice(candidate.tool_choice);
+  const parallelToolCalls = candidate.parallel_tool_calls;
+  if (parallelToolCalls !== void 0 && typeof parallelToolCalls !== "boolean") {
+    return invalid("invalid_tool_choice", "parallel_tool_calls must be a boolean.");
+  }
+  const responseFormat = normalizeResponseFormat(candidate.response_format);
   const request2 = {
     model: candidate.model,
     ...contextProfile !== void 0 ? { context_profile: contextProfile } : {},
@@ -632,6 +766,10 @@ function canonicalChatRequest(input) {
     ...topP !== void 0 ? { top_p: topP } : {},
     ...stop !== void 0 ? { stop: [...stop] } : {},
     ...reasoningEffort !== void 0 ? { reasoning_effort: reasoningEffort } : {},
+    ...tools !== void 0 ? { tools } : {},
+    ...toolChoice !== void 0 ? { tool_choice: toolChoice } : {},
+    ...parallelToolCalls !== void 0 ? { parallel_tool_calls: parallelToolCalls } : {},
+    ...responseFormat !== void 0 ? { response_format: responseFormat } : {},
     // Preserve the caller's stream_options exactly; the server hashes it as
     // supplied. In particular, do not inject include_usage=true.
     ...streamOptions !== void 0 ? { stream_options: streamOptions } : {}
@@ -985,6 +1123,12 @@ var ModelsResource = class {
 
 // node_modules/@ninetwos-/sdk/dist/resources/agents.js
 function scopeBody(scope) {
+  if (scope.organizationId === void 0 !== (scope.projectId === void 0)) {
+    throw new InvalidRequestError("organizationId and projectId must be supplied together.", {
+      code: "invalid_scope",
+      status: 400
+    });
+  }
   return {
     ...scope.organizationId ? { organizationId: scope.organizationId } : {},
     ...scope.projectId ? { projectId: scope.projectId } : {}
@@ -2919,7 +3063,7 @@ var HARD_MAX_FILE_BYTES2 = 8388608;
 var HARD_MAX_TOTAL_BYTES2 = 16777216;
 var MAX_EXPLICIT_FILES2 = 32;
 var MAX_REASONING_EFFORT_CHARS = 64;
-var REASONING_EFFORT_PATTERN2 = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+var REASONING_EFFORT_PATTERN2 = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
 function normalizeReasoningEffort(value) {
   if (value === void 0 || value === null || value === "") return void 0;
   const normalized = String(value).trim();
@@ -2931,7 +3075,7 @@ function normalizeReasoningEffort(value) {
   }
   if (normalized.length > MAX_REASONING_EFFORT_CHARS || !REASONING_EFFORT_PATTERN2.test(normalized)) {
     throw new ConfigError(
-      "reasoning-effort must be a model-defined identifier (letters, digits, dot, underscore, colon, or dash).",
+      "reasoning-effort must be a model-defined identifier (lowercase letters, digits, underscore, or dash, maximum 64 characters; default is UI-only).",
       "invalid_reasoning_effort"
     );
   }
@@ -4521,55 +4665,9 @@ function toSarif(document2) {
 var ACTION_NAME = "ninetwos-action";
 var ACTION_VERSION = "0.1.1";
 
-// src/model-operation.ts
-function conflict(key, existing, attempted) {
-  return new IdempotencyConflictError(
-    "This idempotency key was already used with a different canonical payload.",
-    {
-      code: "idempotency_conflict",
-      idempotencyKey: key,
-      existingPayloadDigest: existing,
-      attemptedPayloadDigest: attempted
-    }
-  );
-}
-function createModelOperation(client, request2, options = {}) {
-  const requested = request2.reasoning_effort;
-  if (typeof requested !== "string") {
-    return client.chat.completions.operation(request2, options);
-  }
-  const { reasoning_effort: _ignored, ...withoutReasoning } = request2;
-  const base = canonicalChatRequest(withoutReasoning);
-  const canonicalRequest = {
-    ...base.request,
-    reasoning_effort: requested
-  };
-  const canonicalPayload = canonicalize(canonicalRequest);
-  const digest = payloadDigest(canonicalPayload);
-  const operationClient = client;
-  if (options.idempotencyKey !== void 0) {
-    const existing = operationClient._getOperation?.(options.idempotencyKey);
-    if (existing) {
-      if (existing.payloadDigest !== digest) {
-        throw conflict(options.idempotencyKey, existing.payloadDigest, digest);
-      }
-      return existing;
-    }
-  }
-  const operation = client.chat.completions.operation(
-    withoutReasoning,
-    options
-  );
-  const mutable = operation;
-  mutable.request = canonicalRequest;
-  mutable.canonicalPayload = canonicalPayload;
-  mutable.payloadDigest = digest;
-  return operation;
-}
-
 // src/reasoning.ts
 var MAX_REASONING_EFFORT_CHARS2 = 64;
-var REASONING_EFFORT_PATTERN3 = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+var REASONING_EFFORT_PATTERN3 = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
 function advertisedReasoningEfforts(model) {
   let raw;
   if (model.reasoning_efforts !== void 0) {
@@ -5316,7 +5414,7 @@ async function runCi(inputConfig, deps = {}) {
   let executionMode = "new_operation";
   try {
     const existing = readPendingOperation(config.workspace, operationStatePath);
-    const sdkOperation = createModelOperation(client, request2, {
+    const sdkOperation = client.chat.completions.operation(request2, {
       idempotencyKey: operation.idempotency_key
     });
     sdkOperationId = sdkOperation.id;

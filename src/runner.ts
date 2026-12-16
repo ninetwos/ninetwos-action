@@ -61,7 +61,6 @@ import type {
   GateReport,
   RunResult,
 } from './types.js';
-import { createModelOperation } from './model-operation.js';
 import { resolveReasoningEffort } from './reasoning.js';
 import { mapError, RunFailure } from './errors.js';
 
@@ -795,7 +794,7 @@ export async function runCi(
   let executionMode: 'new_operation' | 'restored_recovery' = 'new_operation';
   try {
     const existing = readPendingOperation(config.workspace, operationStatePath);
-    const sdkOperation = createModelOperation(client, request, {
+    const sdkOperation = client.chat.completions.operation(request, {
       idempotencyKey: operation.idempotency_key,
     });
     sdkOperationId = sdkOperation.id;

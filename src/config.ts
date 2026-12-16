@@ -11,7 +11,7 @@ const HARD_MAX_FILE_BYTES = 8_388_608;
 const HARD_MAX_TOTAL_BYTES = 16_777_216;
 const MAX_EXPLICIT_FILES = 32;
 const MAX_REASONING_EFFORT_CHARS = 64;
-const REASONING_EFFORT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+const REASONING_EFFORT_PATTERN = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
 
 export function normalizeReasoningEffort(value: unknown): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;
@@ -27,7 +27,7 @@ export function normalizeReasoningEffort(value: unknown): string | undefined {
     !REASONING_EFFORT_PATTERN.test(normalized)
   ) {
     throw new ConfigError(
-      'reasoning-effort must be a model-defined identifier (letters, digits, dot, underscore, colon, or dash).',
+      'reasoning-effort must be a model-defined identifier (lowercase letters, digits, underscore, or dash, maximum 64 characters; default is UI-only).',
       'invalid_reasoning_effort',
     );
   }
