@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-cli
-          ref: 40673ea07774e9a5f0d64676c89a34b77503f9a8
+          ref: 9c554a75137e281a33f9ae8ae78f8573045b28c3
           path: .deps/cli
       - uses: actions/setup-node@v4
         with:

@@ -11,7 +11,7 @@ import {
 import { resolve } from 'node:path';
 
 const SDK_COMMIT = 'fd8facb64ccb362ea876d33483925d6cef845c0a';
-const CLI_COMMIT = '40673ea07774e9a5f0d64676c89a34b77503f9a8';
+const CLI_COMMIT = '9c554a75137e281a33f9ae8ae78f8573045b28c3';
 const expectedPackages = {
   SDK: '@ninetwos-/sdk',
   CLI: '@ninetwos-/cli',
