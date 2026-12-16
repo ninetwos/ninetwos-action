@@ -259,7 +259,7 @@ export interface CiConfig {
   temperature?: number;
   topP?: number;
   stop: string[];
-  reasoningEffort?: 'low' | 'xhigh';
+  reasoningEffort?: string;
   suggestions: boolean;
   writeMode: WriteMode;
   writePaths: string[];

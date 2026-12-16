@@ -25,7 +25,7 @@ export interface AnalysisConfigurationInput {
   temperature?: number;
   topP?: number;
   stop: string[];
-  reasoningEffort?: 'low' | 'xhigh';
+  reasoningEffort?: string;
   suggestions: boolean;
 }
 

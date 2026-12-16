@@ -10,6 +10,29 @@ const DEFAULT_MAX_TOTAL_BYTES = 4_194_304;
 const HARD_MAX_FILE_BYTES = 8_388_608;
 const HARD_MAX_TOTAL_BYTES = 16_777_216;
 const MAX_EXPLICIT_FILES = 32;
+const MAX_REASONING_EFFORT_CHARS = 64;
+const REASONING_EFFORT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
+
+export function normalizeReasoningEffort(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const normalized = String(value).trim();
+  if (!normalized) {
+    throw new ConfigError(
+      'reasoning-effort must not be empty when supplied.',
+      'invalid_reasoning_effort',
+    );
+  }
+  if (
+    normalized.length > MAX_REASONING_EFFORT_CHARS ||
+    !REASONING_EFFORT_PATTERN.test(normalized)
+  ) {
+    throw new ConfigError(
+      'reasoning-effort must be a model-defined identifier (letters, digits, dot, underscore, colon, or dash).',
+      'invalid_reasoning_effort',
+    );
+  }
+  return normalized;
+}
 
 export class ConfigError extends Error {
   readonly code: string;
@@ -186,13 +209,7 @@ export function normalizeConfig(
   if (topP !== undefined && (!Number.isFinite(topP) || topP <= 0 || topP > 1)) {
     throw new ConfigError('top-p must be greater than 0 and at most 1.');
   }
-  const reasoningEffort = enumValue(
-    raw.reasoningEffort,
-    ['low', 'xhigh'] as const,
-    'low',
-    'reasoning-effort',
-  );
-  const reasoning = raw.reasoningEffort === undefined ? undefined : reasoningEffort;
+  const reasoning = normalizeReasoningEffort(raw.reasoningEffort);
 
   const suggestions = raw.suggestions ?? false;
   const writeMode = enumValue(

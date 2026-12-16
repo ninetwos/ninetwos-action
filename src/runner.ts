@@ -9,6 +9,7 @@ import {
   type ChatCompletion,
   type ChatCompletionRequest,
   type MeteringRecord,
+  type Model,
   type ModelPricing,
   type PendingOperation,
 } from '@ninetwos-/sdk';
@@ -60,6 +61,8 @@ import type {
   GateReport,
   RunResult,
 } from './types.js';
+import { createModelOperation } from './model-operation.js';
+import { resolveReasoningEffort } from './reasoning.js';
 import { mapError, RunFailure } from './errors.js';
 
 const PROMPT_VERSION = 'ninetwos-security-review-v1';
@@ -518,6 +521,7 @@ function fileMode(workspace: string, relativePath: string): '100644' | '100755' 
 interface ResolvedModel {
   maxCompletionTokens: number;
   pricing?: ModelPricing;
+  modelInfo?: Model;
   warnings: string[];
 }
 
@@ -554,6 +558,7 @@ async function resolveModel(
     return {
       maxCompletionTokens: config.maxCompletionTokens,
       ...(modelInfo.pricing ? { pricing: modelInfo.pricing } : {}),
+      modelInfo,
       warnings,
     };
   }
@@ -567,6 +572,7 @@ async function resolveModel(
   return {
     maxCompletionTokens: recommended,
     ...(modelInfo.pricing ? { pricing: modelInfo.pricing } : {}),
+    modelInfo,
     warnings,
   };
 }
@@ -709,7 +715,24 @@ export async function runCi(
   });
 
   const model = await resolveModel(client, config);
-  config = { ...config, maxCompletionTokens: model.maxCompletionTokens };
+  let resolvedReasoningEffort = config.reasoningEffort;
+  if (resolvedReasoningEffort !== undefined) {
+    if (model.modelInfo === undefined) {
+      model.warnings.push(
+        `reasoning_effort_unverified:model discovery unavailable; explicitly configured ` +
+          `reasoning effort '${resolvedReasoningEffort}' was sent without client-side capability validation.`,
+      );
+    } else {
+      resolvedReasoningEffort = resolveReasoningEffort(model.modelInfo, resolvedReasoningEffort);
+    }
+  }
+  config = {
+    ...config,
+    maxCompletionTokens: model.maxCompletionTokens,
+    ...(resolvedReasoningEffort !== undefined
+      ? { reasoningEffort: resolvedReasoningEffort }
+      : {}),
+  };
   const configDigest = analysisConfigDigest({
     model: config.model,
     maxCompletionTokens: model.maxCompletionTokens,
@@ -753,7 +776,7 @@ export async function runCi(
   }
 
   const messages = buildReviewMessages(content, config.suggestions);
-  const request: ChatCompletionRequest = {
+  const request = {
     model: config.model,
     messages,
     max_completion_tokens: model.maxCompletionTokens,
@@ -762,7 +785,7 @@ export async function runCi(
     ...(config.topP !== undefined ? { top_p: config.topP } : {}),
     ...(config.stop.length > 0 ? { stop: config.stop } : {}),
     ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
-  };
+  } as unknown as ChatCompletionRequest;
   const operationStatePath = operationStateRelativePath(config, operation);
   const recoveryPath = recoveryStateRelativePath(config, operation);
 
@@ -772,7 +795,7 @@ export async function runCi(
   let executionMode: 'new_operation' | 'restored_recovery' = 'new_operation';
   try {
     const existing = readPendingOperation(config.workspace, operationStatePath);
-    const sdkOperation = client.chat.completions.operation(request, {
+    const sdkOperation = createModelOperation(client, request, {
       idempotencyKey: operation.idempotency_key,
     });
     sdkOperationId = sdkOperation.id;

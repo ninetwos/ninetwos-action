@@ -13,6 +13,8 @@ export interface MockApiOptions {
   modelId?: string;
   pricing?: { currency: string; input_per_million_tokens: string; output_per_million_tokens: string };
   recommendedOutputTokens?: number | null;
+  reasoningEfforts?: string[];
+  defaultReasoningEffort?: string | null;
   completionContent?: string | (() => string);
   onChat?: (input: {
     body: Record<string, unknown>;
@@ -58,7 +60,7 @@ export async function startMockApi(options: MockApiOptions = {}): Promise<MockAp
     input_per_million_tokens: '1.00',
     output_per_million_tokens: '2.00',
   };
-  const model: Model = {
+  const model = {
     id: modelId,
     object: 'model',
     owned_by: 'ninetwos-test',
@@ -82,8 +84,17 @@ export async function startMockApi(options: MockApiOptions = {}): Promise<MockAp
         tool_calls: false,
         reasoning_effort: null,
       },
+      ...(options.reasoningEfforts !== undefined
+        ? { reasoning_efforts: options.reasoningEfforts }
+        : {}),
     },
-  };
+    ...(options.reasoningEfforts !== undefined
+      ? { reasoning_efforts: options.reasoningEfforts }
+      : {}),
+    ...(options.defaultReasoningEffort !== undefined
+      ? { default_reasoning_effort: options.defaultReasoningEffort }
+      : {}),
+  } as Model;
   const state: MockApiState = {
     requests: [],
     chats: [],
