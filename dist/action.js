@@ -859,6 +859,7 @@ function parseContextProfile(value, body) {
   if (value.qualification !== "unqualified" && value.qualification !== "qualified" && value.qualification !== "retired") {
     return invalid2("context_profiles.qualification is not recognized.", body);
   }
+  const pricing = value.pricing === void 0 ? void 0 : parsePricing(value.pricing, body);
   return {
     ...value,
     id: value.id,
@@ -866,7 +867,8 @@ function parseContextProfile(value, body) {
     context_window: value.context_window,
     max_output_tokens: value.max_output_tokens,
     default: value.default,
-    qualification: value.qualification
+    qualification: value.qualification,
+    ...pricing ? { pricing } : {}
   };
 }
 function parsePricing(value, body) {
@@ -978,6 +980,158 @@ var ModelsResource = class {
   /** Return the versioned dynamic capability projection for a model. */
   async capabilities(id, options) {
     return (await this.retrieve(id, options)).capabilities;
+  }
+};
+
+// node_modules/@ninetwos-/sdk/dist/resources/agents.js
+function scopeBody(scope) {
+  return {
+    ...scope.organizationId ? { organizationId: scope.organizationId } : {},
+    ...scope.projectId ? { projectId: scope.projectId } : {}
+  };
+}
+function scopeQuery(scope) {
+  return scopeBody(scope);
+}
+var AgentExecutionsResource = class {
+  client;
+  constructor(client) {
+    this.client = client;
+  }
+  async list(agentId, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "GET",
+      path: "/api/account/agents/executions",
+      query: { ...scopeQuery(scope), ...agentId ? { agentId } : {} },
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.executions;
+  }
+  async retrieve(id, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "GET",
+      path: `/api/account/agents/executions/${encodeURIComponent(id)}`,
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+  async create(input, options) {
+    const { idempotencyKey, organizationId: _org, projectId: _project, ...body } = input;
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/executions",
+      body: JSON.stringify({ ...scopeBody(input), ...body }),
+      idempotencyKey,
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+  async cancel(id, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/executions/cancel",
+      body: JSON.stringify({ ...scopeBody(scope), executionId: id }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+};
+var AgentsResource = class {
+  client;
+  executions;
+  constructor(client) {
+    this.client = client;
+    this.executions = new AgentExecutionsResource(client);
+  }
+  async list(scope = {}, options) {
+    return this.client._request({
+      method: "GET",
+      path: "/api/account/agents",
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+  }
+  async retrieve(id, scope = {}, options) {
+    return this.client._request({
+      method: "GET",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+  }
+  async create(input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents",
+      body: JSON.stringify({ ...scopeBody(input), config: input.config }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async update(id, input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      body: JSON.stringify({
+        ...scopeBody(input),
+        action: "update",
+        expectedVersion: input.expectedVersion,
+        config: input.config
+      }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async setLifecycle(id, lifecycle, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      body: JSON.stringify({ ...scopeBody(scope), action: "lifecycle", lifecycle }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async instantiate(input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/library",
+      body: JSON.stringify({
+        ...scopeBody(input),
+        libraryId: input.libraryId,
+        ...input.slug ? { slug: input.slug } : {}
+      }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async library(scope = {}, options) {
+    const payload = await this.list(scope, options);
+    return payload.library;
+  }
+  /** Convenience helper for the common custom-agent execution path. */
+  execute(input, options) {
+    return this.executions.create(input, options);
   }
 };
 
@@ -1921,6 +2075,7 @@ function isAmbiguousRecoverable(error) {
 }
 var NinetwosClient = class {
   models;
+  agents;
   chat;
   requests;
   usage;
@@ -1965,6 +2120,7 @@ var NinetwosClient = class {
       ...options.userAgent ? { userAgent: options.userAgent } : {}
     });
     this.models = new ModelsResource(this);
+    this.agents = new AgentsResource(this);
     this.chat = { completions: new ChatCompletions(this) };
     this.requests = new RequestsResource(this);
     this.usage = new UsageResource(this);
