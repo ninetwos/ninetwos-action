@@ -19,12 +19,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-node
-          ref: v0.1.0
+          ref: 4ef283a777e5f6ebf362f116814cb92ca6a6e1b6
           path: .deps/sdk
       - uses: actions/checkout@v4
         with:
           repository: ninetwos/ninetwos-cli
-          ref: v0.1.0
+          ref: 4927719202c15b1779121ab1f630e3b52746b268
           path: .deps/cli
       - uses: actions/setup-node@v4
         with:

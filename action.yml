@@ -60,7 +60,7 @@ inputs:
     description: 'Optional newline-delimited stop sequences.'
     required: false
   reasoning-effort:
-    description: 'Optional reasoning effort advertised by the model (low or xhigh).'
+    description: 'Optional model-defined reasoning effort. Validated against the model discovery reasoning_efforts set.'
     required: false
   suggestions:
     description: 'Explicitly allow model-suggested code fixes in structured output. Does not write files.'

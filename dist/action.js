@@ -285,7 +285,13 @@ var RETRY_CLASS_BY_CODE = {
   invalid_top_p: "no",
   invalid_stop: "no",
   invalid_reasoning_effort: "no",
+  invalid_context_profile: "no",
   invalid_stream_options: "no",
+  invalid_tools: "no",
+  invalid_tool_calls: "no",
+  invalid_tool_choice: "no",
+  invalid_response_format: "no",
+  unsupported_parameter: "no",
   invalid_request: "no",
   idempotency_key_required: "no",
   idempotency_conflict: "no",
@@ -325,6 +331,7 @@ var RETRY_CLASS_BY_CODE = {
   inference_outcome_unknown: "poll_request",
   payload_too_large: "no",
   service_unavailable: "same_key_after_delay",
+  serving_profile_unavailable: "same_key_after_delay",
   request_failed: "no"
 };
 function retryClassForCode(code) {
@@ -341,7 +348,13 @@ var PRE_DISPATCH_CODES = /* @__PURE__ */ new Set([
   "invalid_top_p",
   "invalid_stop",
   "invalid_reasoning_effort",
+  "invalid_context_profile",
   "invalid_stream_options",
+  "invalid_tools",
+  "invalid_tool_calls",
+  "invalid_tool_choice",
+  "invalid_response_format",
+  "unsupported_parameter",
   "invalid_request",
   "idempotency_key_required",
   "idempotency_conflict",
@@ -450,6 +463,19 @@ function operationReasonForError(error) {
 
 // node_modules/@ninetwos-/sdk/dist/idempotency/canonical.js
 import { createHash } from "node:crypto";
+
+// node_modules/@ninetwos-/sdk/dist/model-identifiers.js
+var MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+var REASONING_EFFORT_PATTERN = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
+var RESERVED_REASONING_EFFORTS = ["default"];
+function isValidModelId(value) {
+  return typeof value === "string" && MODEL_ID_PATTERN.test(value);
+}
+function isValidReasoningEffort(value) {
+  return typeof value === "string" && !RESERVED_REASONING_EFFORTS.includes(value) && REASONING_EFFORT_PATTERN.test(value);
+}
+
+// node_modules/@ninetwos-/sdk/dist/idempotency/canonical.js
 function isValidIdempotencyKey(value) {
   return typeof value === "string" && value.length >= 1 && value.length <= 200 && !/[\p{Cc}\s]/u.test(value);
 }
@@ -549,22 +575,153 @@ function validateMessages(value) {
       return invalid("invalid_messages", `Message ${index} must be an object.`);
     }
     const message = entry;
-    if (typeof message.role !== "string" || !["system", "user", "assistant"].includes(message.role)) {
-      return invalid("invalid_message_role", `Message ${index}: role must be system, user or assistant.`);
+    if (typeof message.role !== "string" || !["system", "user", "assistant", "tool"].includes(message.role)) {
+      return invalid("invalid_message_role", `Message ${index}: role must be system, user, assistant or tool.`);
     }
-    if (typeof message.content !== "string" || message.content.length > 32768) {
-      return invalid("invalid_message_content", `Message ${index}: content must be a string of at most 32768 characters.`);
+    let content = null;
+    if (typeof message.content === "string") {
+      if (message.content.length > 32768) {
+        return invalid("invalid_message_content", `Message ${index}: content must be at most 32768 characters.`);
+      }
+      content = message.content;
+    } else if (Array.isArray(message.content)) {
+      let textLength = 0;
+      for (const raw of message.content) {
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          return invalid("invalid_message_content", `Message ${index}: invalid content part.`);
+        }
+        const part = raw;
+        if (part.type === "text" && typeof part.text === "string") {
+          textLength += part.text.length;
+        } else if (part.type === "image_url" && typeof part.image_url === "object" && part.image_url !== null && !Array.isArray(part.image_url) && typeof part.image_url.url === "string") {
+          const url = part.image_url.url;
+          if (url.length > 32768) {
+            return invalid("invalid_message_content", `Message ${index}: invalid image content.`);
+          }
+        } else {
+          return invalid("invalid_message_content", `Message ${index}: unsupported content part.`);
+        }
+      }
+      if (textLength > 32768) {
+        return invalid("invalid_message_content", `Message ${index}: content must be at most 32768 characters.`);
+      }
+      content = message.content;
+    } else if (message.content !== null && message.content !== void 0) {
+      return invalid("invalid_message_content", `Message ${index}: content must be a string, content parts, or null.`);
     }
-    return { role: message.role, content: message.content };
+    const result = {
+      role: message.role,
+      content
+    };
+    if (message.tool_calls !== void 0) {
+      if (!Array.isArray(message.tool_calls) || message.tool_calls.length > 64) {
+        return invalid("invalid_tool_calls", `Message ${index}: tool_calls must be a bounded array.`);
+      }
+      result.tool_calls = message.tool_calls.map((raw, toolIndex) => {
+        if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+          return invalid("invalid_tool_calls", `Message ${index} tool call ${toolIndex} is invalid.`);
+        }
+        const call = raw;
+        const fn = call.function;
+        if (typeof call.id !== "string" || call.type !== "function" || !fn || typeof fn.name !== "string" || typeof fn.arguments !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(fn.name)) {
+          return invalid("invalid_tool_calls", `Message ${index} tool call ${toolIndex} is invalid.`);
+        }
+        const normalized = {
+          id: call.id,
+          type: "function",
+          function: { name: fn.name, arguments: fn.arguments }
+        };
+        return normalized;
+      });
+    }
+    if (message.tool_call_id !== void 0) {
+      if (typeof message.tool_call_id !== "string" || !message.tool_call_id) {
+        return invalid("invalid_tool_calls", `Message ${index}: tool_call_id is invalid.`);
+      }
+      result.tool_call_id = message.tool_call_id;
+    }
+    if (message.role === "tool" && !result.tool_call_id) {
+      return invalid("invalid_tool_calls", `Message ${index}: tool messages require tool_call_id.`);
+    }
+    if (message.name !== void 0) {
+      if (typeof message.name !== "string" || !message.name) {
+        return invalid("invalid_messages", `Message ${index}: name is invalid.`);
+      }
+      result.name = message.name;
+    }
+    return result;
   });
+}
+function normalizeTools(value) {
+  if (value === void 0)
+    return void 0;
+  if (!Array.isArray(value) || value.length > 64) {
+    return invalid("invalid_tools", "tools must be a bounded array of function tools.");
+  }
+  return value.map((raw, index) => {
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return invalid("invalid_tools", `Tool ${index} is invalid.`);
+    }
+    const tool = raw;
+    const fn = tool.function;
+    if (tool.type !== "function" || !fn || typeof fn.name !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/.test(fn.name) || fn.parameters !== void 0 && (typeof fn.parameters !== "object" || fn.parameters === null || Array.isArray(fn.parameters))) {
+      return invalid("invalid_tools", `Tool ${index} is invalid.`);
+    }
+    return {
+      type: "function",
+      function: {
+        name: fn.name,
+        ...typeof fn.description === "string" ? { description: fn.description } : {},
+        ...fn.parameters !== void 0 ? { parameters: fn.parameters } : {},
+        ...typeof fn.strict === "boolean" ? { strict: fn.strict } : {}
+      }
+    };
+  });
+}
+function normalizeToolChoice(value) {
+  if (value === void 0)
+    return void 0;
+  if (value === "none" || value === "auto" || value === "required")
+    return value;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return invalid("invalid_tool_choice", "tool_choice is invalid.");
+  }
+  const choice = value;
+  const fn = choice.function;
+  if (choice.type !== "function" || !fn || typeof fn.name !== "string") {
+    return invalid("invalid_tool_choice", "tool_choice is invalid.");
+  }
+  return { type: "function", function: { name: fn.name } };
+}
+function normalizeResponseFormat(value) {
+  if (value === void 0)
+    return void 0;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return invalid("invalid_response_format", "response_format must be an object.");
+  }
+  const format = value;
+  if (format.type === "text" || format.type === "json_object") {
+    return { type: format.type };
+  }
+  if (format.type === "json_schema" && typeof format.json_schema === "object" && format.json_schema !== null && !Array.isArray(format.json_schema)) {
+    return {
+      type: "json_schema",
+      json_schema: format.json_schema
+    };
+  }
+  return invalid("invalid_response_format", "response_format is invalid.");
 }
 function canonicalChatRequest(input) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return invalid("invalid_request", "Request body must be a JSON object.");
   }
   const candidate = input;
-  if (typeof candidate.model !== "string" || candidate.model.length === 0) {
-    return invalid("invalid_model", "A caller-selected model is required.");
+  if (!isValidModelId(candidate.model)) {
+    return invalid("invalid_model", "model must be a registered model identifier (lowercase letters, digits, dot, underscore or hyphen).");
+  }
+  const contextProfile = candidate.context_profile;
+  if (contextProfile !== void 0 && (typeof contextProfile !== "string" || !/^[a-z0-9][a-z0-9._-]{0,49}$/.test(contextProfile))) {
+    return invalid("invalid_context_profile", "context_profile must be a valid profile identifier.");
   }
   const messages = validateMessages(candidate.messages);
   const maxCompletionTokens = candidate.max_completion_tokens ?? candidate.max_tokens;
@@ -588,12 +745,20 @@ function canonicalChatRequest(input) {
     return invalid("invalid_stop", "stop must be an array of at most 4 strings.");
   }
   const reasoningEffort = candidate.reasoning_effort;
-  if (reasoningEffort !== void 0 && reasoningEffort !== "low" && reasoningEffort !== "xhigh") {
-    return invalid("invalid_reasoning_effort", "reasoning_effort must be low or xhigh.");
+  if (reasoningEffort !== void 0 && !isValidReasoningEffort(reasoningEffort)) {
+    return invalid("invalid_reasoning_effort", 'reasoning_effort must be a valid model-defined reasoning identifier; "default" is a UI-only selection.');
   }
   const streamOptions = normalizeStreamOptions(candidate.stream_options);
+  const tools = normalizeTools(candidate.tools);
+  const toolChoice = normalizeToolChoice(candidate.tool_choice);
+  const parallelToolCalls = candidate.parallel_tool_calls;
+  if (parallelToolCalls !== void 0 && typeof parallelToolCalls !== "boolean") {
+    return invalid("invalid_tool_choice", "parallel_tool_calls must be a boolean.");
+  }
+  const responseFormat = normalizeResponseFormat(candidate.response_format);
   const request2 = {
     model: candidate.model,
+    ...contextProfile !== void 0 ? { context_profile: contextProfile } : {},
     messages,
     max_completion_tokens: maxCompletionTokens,
     stream,
@@ -601,6 +766,10 @@ function canonicalChatRequest(input) {
     ...topP !== void 0 ? { top_p: topP } : {},
     ...stop !== void 0 ? { stop: [...stop] } : {},
     ...reasoningEffort !== void 0 ? { reasoning_effort: reasoningEffort } : {},
+    ...tools !== void 0 ? { tools } : {},
+    ...toolChoice !== void 0 ? { tool_choice: toolChoice } : {},
+    ...parallelToolCalls !== void 0 ? { parallel_tool_calls: parallelToolCalls } : {},
+    ...responseFormat !== void 0 ? { response_format: responseFormat } : {},
     // Preserve the caller's stream_options exactly; the server hashes it as
     // supplied. In particular, do not inject include_usage=true.
     ...streamOptions !== void 0 ? { stream_options: streamOptions } : {}
@@ -706,27 +875,234 @@ var ChatCompletions = class {
   }
 };
 
+// node_modules/@ninetwos-/sdk/dist/model-discovery.js
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function invalid2(message, body) {
+  throw new InvalidResponseError(`Malformed model discovery response: ${message}`, {
+    code: "invalid_response",
+    body
+  });
+}
+function nullableNumber(value, field, body) {
+  if (value === null || value === void 0)
+    return null;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return invalid2(`${field} must be a finite number or null.`, body);
+  }
+  return value;
+}
+function nullableBoolean(value, field, body) {
+  if (value === null || value === void 0)
+    return null;
+  if (typeof value !== "boolean") {
+    return invalid2(`${field} must be a boolean or null.`, body);
+  }
+  return value;
+}
+function nullableString(value, field, body) {
+  if (value === null || value === void 0)
+    return null;
+  if (typeof value !== "string") {
+    return invalid2(`${field} must be a string or null.`, body);
+  }
+  return value;
+}
+function parseContextWindow(value, field, body) {
+  if (!isRecord(value))
+    return invalid2(`${field} must be an object.`, body);
+  return {
+    profile: nullableNumber(value.profile, `${field}.profile`, body),
+    serving: nullableNumber(value.serving, `${field}.serving`, body),
+    effective: nullableNumber(value.effective, `${field}.effective`, body)
+  };
+}
+function parseMaxOutputTokens(value, field, body) {
+  if (!isRecord(value))
+    return invalid2(`${field} must be an object.`, body);
+  return {
+    profile: nullableNumber(value.profile, `${field}.profile`, body),
+    serving: nullableNumber(value.serving, `${field}.serving`, body),
+    effective: nullableNumber(value.effective, `${field}.effective`, body),
+    recommended: nullableNumber(value.recommended, `${field}.recommended`, body)
+  };
+}
+function parseLimits(value, body) {
+  if (!isRecord(value))
+    return invalid2("capabilities.limits must be an object.", body);
+  return {
+    context_window: parseContextWindow(value.context_window, "capabilities.limits.context_window", body),
+    max_output_tokens: parseMaxOutputTokens(value.max_output_tokens, "capabilities.limits.max_output_tokens", body)
+  };
+}
+function parseFeatures(value, body) {
+  if (!isRecord(value))
+    return invalid2("capabilities.features must be an object.", body);
+  const reasoning = value.reasoning_effort;
+  if (reasoning !== null && reasoning !== void 0 && typeof reasoning !== "string") {
+    return invalid2("capabilities.features.reasoning_effort must be a string or null.", body);
+  }
+  return {
+    streaming: nullableBoolean(value.streaming, "capabilities.features.streaming", body),
+    cancellation: nullableBoolean(value.cancellation, "capabilities.features.cancellation", body),
+    execution_lookup: nullableBoolean(value.execution_lookup, "capabilities.features.execution_lookup", body),
+    tool_calls: nullableBoolean(value.tool_calls, "capabilities.features.tool_calls", body),
+    reasoning_effort: reasoning ?? null
+  };
+}
+function parseReasoningEfforts(value, field, body) {
+  if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string")) {
+    return invalid2(`${field} must be an array of strings.`, body);
+  }
+  return [...value];
+}
+function parseCapabilities(value, body) {
+  if (!isRecord(value))
+    return invalid2("capabilities must be an object.", body);
+  if (value.version !== "1") {
+    return invalid2('capabilities.version must be "1".', body);
+  }
+  const capabilities = {
+    ...value,
+    version: "1",
+    limits: parseLimits(value.limits, body),
+    features: parseFeatures(value.features, body)
+  };
+  if (value.reasoning_efforts !== void 0 && value.reasoning_efforts !== null) {
+    capabilities.reasoning_efforts = parseReasoningEfforts(value.reasoning_efforts, "capabilities.reasoning_efforts", body);
+  } else {
+    delete capabilities.reasoning_efforts;
+  }
+  if (value.default_reasoning_effort !== void 0) {
+    capabilities.default_reasoning_effort = nullableString(value.default_reasoning_effort, "capabilities.default_reasoning_effort", body);
+  }
+  return capabilities;
+}
+function parseContextProfile(value, body) {
+  if (!isRecord(value))
+    return invalid2("context_profiles entries must be objects.", body);
+  if (typeof value.id !== "string" || value.id.length === 0) {
+    return invalid2("context_profiles.id must be a non-empty string.", body);
+  }
+  if (typeof value.display_name !== "string") {
+    return invalid2("context_profiles.display_name must be a string.", body);
+  }
+  if (typeof value.context_window !== "number" || !Number.isFinite(value.context_window) || typeof value.max_output_tokens !== "number" || !Number.isFinite(value.max_output_tokens)) {
+    return invalid2("context_profiles token limits must be finite numbers.", body);
+  }
+  if (typeof value.default !== "boolean") {
+    return invalid2("context_profiles.default must be a boolean.", body);
+  }
+  if (value.qualification !== "unqualified" && value.qualification !== "qualified" && value.qualification !== "retired") {
+    return invalid2("context_profiles.qualification is not recognized.", body);
+  }
+  const pricing = value.pricing === void 0 ? void 0 : parsePricing(value.pricing, body);
+  return {
+    ...value,
+    id: value.id,
+    display_name: value.display_name,
+    context_window: value.context_window,
+    max_output_tokens: value.max_output_tokens,
+    default: value.default,
+    qualification: value.qualification,
+    ...pricing ? { pricing } : {}
+  };
+}
+function parsePricing(value, body) {
+  if (!isRecord(value))
+    return invalid2("pricing must be an object.", body);
+  if (typeof value.currency !== "string" || typeof value.input_per_million_tokens !== "string" || typeof value.output_per_million_tokens !== "string") {
+    return invalid2("pricing must contain currency and decimal price strings.", body);
+  }
+  return {
+    ...value,
+    currency: value.currency,
+    input_per_million_tokens: value.input_per_million_tokens,
+    output_per_million_tokens: value.output_per_million_tokens
+  };
+}
+function parseModel(value) {
+  if (!isRecord(value))
+    return invalid2("each model must be an object.", value);
+  if (!isValidModelId(value.id)) {
+    return invalid2("model.id must be a valid registered model identifier.", value);
+  }
+  if (value.object !== "model")
+    return invalid2('model.object must be "model".', value);
+  if (typeof value.owned_by !== "string") {
+    return invalid2("model.owned_by must be a string.", value);
+  }
+  const model = {
+    ...value,
+    id: value.id,
+    object: "model",
+    owned_by: value.owned_by,
+    capabilities: parseCapabilities(value.capabilities, value)
+  };
+  if (value.pricing !== void 0 && value.pricing !== null) {
+    model.pricing = parsePricing(value.pricing, value);
+  } else {
+    delete model.pricing;
+  }
+  if (value.context_profiles !== void 0 && value.context_profiles !== null) {
+    if (!Array.isArray(value.context_profiles)) {
+      return invalid2("context_profiles must be an array.", value);
+    }
+    model.context_profiles = value.context_profiles.map((profile) => parseContextProfile(profile, value));
+  } else {
+    delete model.context_profiles;
+  }
+  if (value.reasoning_efforts !== void 0 && value.reasoning_efforts !== null) {
+    model.reasoning_efforts = parseReasoningEfforts(value.reasoning_efforts, "reasoning_efforts", value);
+  } else {
+    delete model.reasoning_efforts;
+  }
+  if (value.default_reasoning_effort !== void 0) {
+    model.default_reasoning_effort = nullableString(value.default_reasoning_effort, "default_reasoning_effort", value);
+  }
+  return model;
+}
+function parseModelList(payload) {
+  if (!isRecord(payload) || payload.object !== "list" || !Array.isArray(payload.data)) {
+    return invalid2('expected an object with object="list" and a data array.', payload);
+  }
+  return {
+    ...payload,
+    object: "list",
+    data: payload.data.map((entry) => parseModel(entry))
+  };
+}
+
 // node_modules/@ninetwos-/sdk/dist/resources/models.js
 var ModelsResource = class {
   client;
   constructor(client) {
     this.client = client;
   }
-  /** List models that completed public discovery for this credential. */
-  list(options) {
-    return this.client._request({
+  /**
+   * List models that completed public discovery for this credential.
+   *
+   * The response is validated before it is exposed. Discovery errors and
+   * malformed success payloads are surfaced; the SDK never substitutes a
+   * bootstrap model or fabricated capability metadata.
+   */
+  async list(options) {
+    const payload = await this.client._request({
       method: "GET",
       path: "/v1/models",
       signal: options?.signal,
       timeout: options?.timeout,
       retry: options?.retry
     });
+    return parseModelList(payload);
   }
   /**
    * Find a discoverable model by id.
    *
    * `/v1/models` is the availability authority; there is no single-model
-   * endpoint, so this reads the list and returns the matching entry.
+   * endpoint, so this reads the list and returns the matching entry. It never
+   * falls back to the first model or a built-in model definition.
    */
   async retrieve(id, options) {
     const list = await this.list(options);
@@ -742,6 +1118,164 @@ var ModelsResource = class {
   /** Return the versioned dynamic capability projection for a model. */
   async capabilities(id, options) {
     return (await this.retrieve(id, options)).capabilities;
+  }
+};
+
+// node_modules/@ninetwos-/sdk/dist/resources/agents.js
+function scopeBody(scope) {
+  if (scope.organizationId === void 0 !== (scope.projectId === void 0)) {
+    throw new InvalidRequestError("organizationId and projectId must be supplied together.", {
+      code: "invalid_scope",
+      status: 400
+    });
+  }
+  return {
+    ...scope.organizationId ? { organizationId: scope.organizationId } : {},
+    ...scope.projectId ? { projectId: scope.projectId } : {}
+  };
+}
+function scopeQuery(scope) {
+  return scopeBody(scope);
+}
+var AgentExecutionsResource = class {
+  client;
+  constructor(client) {
+    this.client = client;
+  }
+  async list(agentId, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "GET",
+      path: "/api/account/agents/executions",
+      query: { ...scopeQuery(scope), ...agentId ? { agentId } : {} },
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.executions;
+  }
+  async retrieve(id, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "GET",
+      path: `/api/account/agents/executions/${encodeURIComponent(id)}`,
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+  async create(input, options) {
+    const { idempotencyKey, organizationId: _org, projectId: _project, ...body } = input;
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/executions",
+      body: JSON.stringify({ ...scopeBody(input), ...body }),
+      idempotencyKey,
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+  async cancel(id, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/executions/cancel",
+      body: JSON.stringify({ ...scopeBody(scope), executionId: id }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.execution;
+  }
+};
+var AgentsResource = class {
+  client;
+  executions;
+  constructor(client) {
+    this.client = client;
+    this.executions = new AgentExecutionsResource(client);
+  }
+  async list(scope = {}, options) {
+    return this.client._request({
+      method: "GET",
+      path: "/api/account/agents",
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+  }
+  async retrieve(id, scope = {}, options) {
+    return this.client._request({
+      method: "GET",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      query: scopeQuery(scope),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+  }
+  async create(input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents",
+      body: JSON.stringify({ ...scopeBody(input), config: input.config }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async update(id, input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      body: JSON.stringify({
+        ...scopeBody(input),
+        action: "update",
+        expectedVersion: input.expectedVersion,
+        config: input.config
+      }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async setLifecycle(id, lifecycle, scope = {}, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: `/api/account/agents/${encodeURIComponent(id)}`,
+      body: JSON.stringify({ ...scopeBody(scope), action: "lifecycle", lifecycle }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async instantiate(input, options) {
+    const payload = await this.client._request({
+      method: "POST",
+      path: "/api/account/agents/library",
+      body: JSON.stringify({
+        ...scopeBody(input),
+        libraryId: input.libraryId,
+        ...input.slug ? { slug: input.slug } : {}
+      }),
+      signal: options?.signal,
+      timeout: options?.timeout,
+      retry: options?.retry
+    });
+    return payload.agent;
+  }
+  async library(scope = {}, options) {
+    const payload = await this.list(scope, options);
+    return payload.library;
+  }
+  /** Convenience helper for the common custom-agent execution path. */
+  execute(input, options) {
+    return this.executions.create(input, options);
   }
 };
 
@@ -1685,6 +2219,7 @@ function isAmbiguousRecoverable(error) {
 }
 var NinetwosClient = class {
   models;
+  agents;
   chat;
   requests;
   usage;
@@ -1729,6 +2264,7 @@ var NinetwosClient = class {
       ...options.userAgent ? { userAgent: options.userAgent } : {}
     });
     this.models = new ModelsResource(this);
+    this.agents = new AgentsResource(this);
     this.chat = { completions: new ChatCompletions(this) };
     this.requests = new RequestsResource(this);
     this.usage = new UsageResource(this);
@@ -2526,6 +3062,25 @@ var DEFAULT_MAX_TOTAL_BYTES2 = 4194304;
 var HARD_MAX_FILE_BYTES2 = 8388608;
 var HARD_MAX_TOTAL_BYTES2 = 16777216;
 var MAX_EXPLICIT_FILES2 = 32;
+var MAX_REASONING_EFFORT_CHARS = 64;
+var REASONING_EFFORT_PATTERN2 = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
+function normalizeReasoningEffort(value) {
+  if (value === void 0 || value === null || value === "") return void 0;
+  const normalized = String(value).trim();
+  if (!normalized) {
+    throw new ConfigError(
+      "reasoning-effort must not be empty when supplied.",
+      "invalid_reasoning_effort"
+    );
+  }
+  if (normalized.length > MAX_REASONING_EFFORT_CHARS || !REASONING_EFFORT_PATTERN2.test(normalized)) {
+    throw new ConfigError(
+      "reasoning-effort must be a model-defined identifier (lowercase letters, digits, underscore, or dash, maximum 64 characters; default is UI-only).",
+      "invalid_reasoning_effort"
+    );
+  }
+  return normalized;
+}
 var ConfigError = class extends Error {
   code;
   exitCode = 12;
@@ -2647,13 +3202,7 @@ function normalizeConfig(raw, env = process.env, cwd = process.cwd()) {
   if (topP !== void 0 && (!Number.isFinite(topP) || topP <= 0 || topP > 1)) {
     throw new ConfigError("top-p must be greater than 0 and at most 1.");
   }
-  const reasoningEffort = enumValue(
-    raw.reasoningEffort,
-    ["low", "xhigh"],
-    "low",
-    "reasoning-effort"
-  );
-  const reasoning = raw.reasoningEffort === void 0 ? void 0 : reasoningEffort;
+  const reasoning = normalizeReasoningEffort(raw.reasoningEffort);
   const suggestions = raw.suggestions ?? false;
   const writeMode = enumValue(
     raw.writeMode,
@@ -4116,6 +4665,48 @@ function toSarif(document2) {
 var ACTION_NAME = "ninetwos-action";
 var ACTION_VERSION = "0.1.1";
 
+// src/reasoning.ts
+var MAX_REASONING_EFFORT_CHARS2 = 64;
+var REASONING_EFFORT_PATTERN3 = /^(?!default$)[a-z][a-z0-9_-]{0,63}$/;
+function advertisedReasoningEfforts(model) {
+  let raw;
+  if (model.reasoning_efforts !== void 0) {
+    raw = model.reasoning_efforts;
+  } else if (typeof model.capabilities === "object" && model.capabilities !== null) {
+    raw = model.capabilities.reasoning_efforts;
+  }
+  if (!Array.isArray(raw)) return null;
+  const efforts = [];
+  for (const value of raw) {
+    if (typeof value !== "string" || !value.trim() || value.length > MAX_REASONING_EFFORT_CHARS2) {
+      return null;
+    }
+    const normalized = value.trim();
+    if (!REASONING_EFFORT_PATTERN3.test(normalized)) return null;
+    if (!efforts.includes(normalized)) efforts.push(normalized);
+  }
+  return efforts;
+}
+function resolveReasoningEffort(model, requested) {
+  if (requested === void 0) return void 0;
+  const supported = advertisedReasoningEfforts(model);
+  if (supported === null) {
+    throw new ConfigError(
+      `Model ${model.id} does not advertise a reasoning-effort capability set. Refusing to guess; choose a model whose discovery metadata lists reasoning_efforts.`,
+      "reasoning_capability_unavailable",
+      { model: model.id }
+    );
+  }
+  if (!supported.includes(requested)) {
+    throw new ConfigError(
+      `Model ${model.id} does not support reasoning effort '${requested}'. Advertised values: ${supported.length > 0 ? supported.join(", ") : "(none)"}.`,
+      "unsupported_reasoning_effort",
+      { model: model.id, requested, supported }
+    );
+  }
+  return requested;
+}
+
 // src/errors.ts
 var RunFailure = class extends Error {
   constructor(mapping, files = {}) {
@@ -4614,6 +5205,7 @@ async function resolveModel(client, config) {
     return {
       maxCompletionTokens: config.maxCompletionTokens,
       ...modelInfo.pricing ? { pricing: modelInfo.pricing } : {},
+      modelInfo,
       warnings
     };
   }
@@ -4627,6 +5219,7 @@ async function resolveModel(client, config) {
   return {
     maxCompletionTokens: recommended,
     ...modelInfo.pricing ? { pricing: modelInfo.pricing } : {},
+    modelInfo,
     warnings
   };
 }
@@ -4751,7 +5344,21 @@ async function runCi(inputConfig, deps = {}) {
     userAgent: `ninetwos-action/${ACTION_VERSION} @ninetwos-/sdk node/${process.versions.node}`
   });
   const model = await resolveModel(client, config);
-  config = { ...config, maxCompletionTokens: model.maxCompletionTokens };
+  let resolvedReasoningEffort = config.reasoningEffort;
+  if (resolvedReasoningEffort !== void 0) {
+    if (model.modelInfo === void 0) {
+      model.warnings.push(
+        `reasoning_effort_unverified:model discovery unavailable; explicitly configured reasoning effort '${resolvedReasoningEffort}' was sent without client-side capability validation.`
+      );
+    } else {
+      resolvedReasoningEffort = resolveReasoningEffort(model.modelInfo, resolvedReasoningEffort);
+    }
+  }
+  config = {
+    ...config,
+    maxCompletionTokens: model.maxCompletionTokens,
+    ...resolvedReasoningEffort !== void 0 ? { reasoningEffort: resolvedReasoningEffort } : {}
+  };
   const configDigest = analysisConfigDigest({
     model: config.model,
     maxCompletionTokens: model.maxCompletionTokens,

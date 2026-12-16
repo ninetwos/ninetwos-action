@@ -27,7 +27,7 @@ steps:
   - uses: actions/checkout@v4
   - uses: ninetwos/ninetwos-action@v0.1.1
     with:
-      model: zuv-0.5 # caller-selected model
+      model: <caller-selected-model>
       paths: |
         src/auth.ts
         src/session.ts
@@ -42,6 +42,12 @@ steps:
 directories or expand globs, and it never checks out or executes pull-request
 code. For forks, `pull_request_target`, and Dependabot, the default is a
 successful skip with no secret read and no network dispatch.
+
+`reasoning-effort` is an optional model-defined identifier. When supplied, it
+is validated against the selected model's discovery `reasoning_efforts` set
+(for example `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, or a
+future identifier). Unsupported values, or a model with no advertised set,
+fail explicitly; omitting the setting never invents a universal default.
 
 ### Explicit untrusted analysis
 

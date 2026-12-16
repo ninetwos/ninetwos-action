@@ -10,6 +10,11 @@ import { cleanup, makeWorkspace, testConfig } from './helpers/workspace.js';
 
 const API_KEY = 'ntw_test_secret_key_1234567890';
 
+function requiredText(value: unknown): string {
+  if (typeof value !== 'string') throw new TypeError('Expected text message content.');
+  return value;
+}
+
 test('final SDK structural validation rejects malformed requests before any network call', () => {
   const client = new NinetwosClient({ apiKey: API_KEY, baseUrl: 'http://127.0.0.1:1' });
   assert.throws(
@@ -111,7 +116,7 @@ test('review prompts are split to satisfy the final SDK 32768-character structur
   };
   const messages = buildReviewMessages(content, false);
   assert.equal(messages.length, 4);
-  assert.ok(messages.every((message) => message.content.length <= 32_768));
+  assert.ok(messages.every((message) => requiredText(message.content).length <= 32_768));
   const payload = canonicalize(
     content.files.map((file) => ({
       path: file.relative,
@@ -119,7 +124,7 @@ test('review prompts are split to satisfy the final SDK 32768-character structur
       content: file.text,
     })),
   );
-  const chunks = messages.slice(1).map((message) => message.content.replace(/^NINETWOS_CHUNK \d+\/\d+\n/, ''));
+  const chunks = messages.slice(1).map((message) => requiredText(message.content).replace(/^NINETWOS_CHUNK \d+\/\d+\n/, ''));
   assert.equal(chunks.join(''), payload);
 
   const workspace = makeWorkspace({ 'src/a.ts': text });
